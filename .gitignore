@@ -1,0 +1,14 @@
+venv/
+__pycache__/
+*.pyc
+db.sqlite3
+.env
+.vscode/
+.idea/
+
+# Ignore loose experiment scratchpads
+working.py
+tst.py
+test_simple.py
+helloworld.py
+data.py
