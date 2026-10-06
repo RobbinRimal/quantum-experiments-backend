@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 from django.http import HttpResponse
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from rest_framework.exceptions import ValidationError
 from qiskit import QuantumCircuit
 
 
@@ -14,7 +15,7 @@ from quantum_api_project.model.Q_Data_Serializer import Q_GateSerializer
 
 from quantum_api_project.logic.draw_Quantumcircuit import Quantum_Circuit_Logic
 from quantum_api_project.model.Q_gate import Q_Data
-
+from quantum_api_project.logic.logic_optmize import Optmize
 
 
 
@@ -52,28 +53,39 @@ def run_quantum_circuit(request):
 
 @api_view(['POST'])
 def create_circuit(request):
-    total_qbits= request.data.get('total_qbits')
-    if total_qbits==None:
-        return Response({"error": "Missing required field 'total_qbits' at root level."}, status=400)
-    Q_Data.initilize_circuit_size(total_qbits)
-    gate_list=request.data.get('gates',[])
-    print(f"gate list is   {gate_list}")
-    seriliser=Q_GateSerializer(data=gate_list,many=True)
-    seriliser.is_valid(raise_exception=True)
-    gates = [Q_Data(**item) for item in seriliser.validated_data]
-
-
-
-
-
- 
-   
-
-
-    
-    
+    data=gate_data(request)
+    total_qbits= data['total_qbits']
+    gates =data['gates']
     circuitDrawyer=Quantum_Circuit_Logic()
     return circuitDrawyer.drawCircuit(total_qbits,gates)
+
+
+@api_view(['POST'])
+def optmize_circuit(request):
+    data=gate_data(request)
+    total_qbits= data['total_qbits']
+    gates =data['gates']
+    optmizedcircuit= Optmize().optmize_quantum_gate(total_qbits,gates)
+
+    return HttpResponse(optmizedcircuit)
+
+
+#just a utlity method to get data from user input.  
+
+def gate_data(request):
+    total_qbits= request.data.get('total_qbits')
+    if total_qbits==None:
+         raise ValidationError({"error": "Missing required field 'total_qbits' at root level."})
+
+    Q_Data.initilize_circuit_size(total_qbits)
+    gate_list=request.data.get('gates',[])
+    seriliser=Q_GateSerializer(data=gate_list,many=True)
+    seriliser.is_valid(raise_exception=True)
+    gates = [Q_Data(**item) for item in seriliser.validated_data] # type:ignore
+    
+    return {'total_qbits':total_qbits,'gates': gates
+    }
+
     
 
 
