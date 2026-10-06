@@ -2,6 +2,19 @@ from typing import List
 from quantum_api_project.model.Q_gate import Q_Data
 from typing import Optional
 
+
+# INVERSE_MAP = {
+#     # Self-Inverse Gates (G * G = I)
+#     "h": "h",
+#     "x": "x",
+#     "y": "y",
+#     "z": "z",
+#     "cx": "cx",
+#     "ccx": "ccx",
+# }
+
+##This method will cancel the Self inverse gate
+
 class Optmize:
     optmized: list[Q_Data]=[]
     result : list[Q_Data]
@@ -48,12 +61,4 @@ class Optmize:
         return self.optmized
     
 
-    def remove_identity(self,gates: List[Q_Data],identity: list[tuple[int, int]]):
-        
-            return None 
-         
-
-
-    def self_inverse_optimization(self,gates :Q_Data):
-            
-            return None
+   
