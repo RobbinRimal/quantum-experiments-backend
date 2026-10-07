@@ -1,9 +1,11 @@
 
 from qiskit import QuantumCircuit
-# from quantum_api_project.model import Q_gate
+from quantum_api_project.model.Q_gate import Q_Data
+
+
 
 class quantum_logic:
-    circuit_data:list[Q_gate]=[]
+    circuit_data:list[Q_Data]=[]
     # q_index : list[int]=[]
     @classmethod
     def convert_quntum_circuit_into_object(cls,quantumCircuit:QuantumCircuit):
