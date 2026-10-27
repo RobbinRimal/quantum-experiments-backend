@@ -4,6 +4,7 @@ from django.http import HttpResponse  # 1. Import HttpResponse
 from quantum_api_project.controller.view import run_quantum_circuit
 from quantum_api_project.controller.view import create_circuit
 from quantum_api_project.controller.view import optmize_circuit
+from quantum_api_project.controller.view import optmize_circuit_image
 
 
 # 2. Add a simple homepage view function
@@ -18,5 +19,6 @@ urlpatterns = [
     path('api/run-circuit/', run_quantum_circuit, name='run-circuit'),
     path('api/draw-circuit/', create_circuit, name='draw_circuit'),
     path('api/optmize',optmize_circuit,name='optmize-circuit'),
+    path('api/optmize/image',optmize_circuit_image,name='optmize-circuit_image'),
     path('', homepage, name='home'), 
 ]

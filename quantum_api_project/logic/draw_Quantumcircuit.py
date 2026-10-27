@@ -47,12 +47,17 @@ class Quantum_Circuit_Logic:
 
                 # --- Parameterized Rotation Gates (Defaulting angle to pi/2) ---
                 case 'rx':
-                    qc.rx(np.pi / 2, data.qbits_index[0])
+                    qc.rx(data.params[0] if data.params else np.pi / 2, data.qbits_index[0])
                 case 'ry':
-                    qc.ry(np.pi / 2, data.qbits_index[0])
+                    qc.ry(data.params[0] if data.params else np.pi / 2, data.qbits_index[0])
                 case 'rz':
-                    qc.rz(np.pi / 2, data.qbits_index[0])
-
+                    qc.rz(data.params[0] if data.params else np.pi / 2, data.qbits_index[0])
+                case 'tdg':
+                    qc.tdg(data.qbits_index[0])
+                case 'p':
+                    qc.p(data.params[0] if data.params else np.pi / 2, data.qbits_index[0])
+                case 'sdg':
+                    qc.sdg(data.qbits_index[0])
                 # --- Fallback Guard Exception ---
                 case _:
                     raise ValueError(
