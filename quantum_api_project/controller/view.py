@@ -69,6 +69,17 @@ def optmize_circuit(request):
 
     return HttpResponse(optmizedcircuit)
 
+# this method woks as optmized circuit but it returns image
+@api_view(['POST'])
+def optmize_circuit_image(request):
+    data = gate_data(request)
+    total_qbits = data['total_qbits']
+    gates = data['gates']
+
+    optimized_gates = Optmize().optmize_quantum_gate(total_qbits, gates)
+
+    circuitDrawyer = Quantum_Circuit_Logic()
+    return circuitDrawyer.drawCircuit(total_qbits, optimized_gates)
 
 #just a utlity method to get data from user input.  
 

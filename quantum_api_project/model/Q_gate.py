@@ -6,6 +6,7 @@ class Q_Data:
     _total_qbits:ClassVar[Optional[int]]=None
     gate_name: str
     qbits_index: list[int] = field(default_factory=list)
+    params: list[float] = field(default_factory=list)
 
     @classmethod
     def initilize_circuit_size(cls , size:int):
