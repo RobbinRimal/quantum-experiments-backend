@@ -3,8 +3,10 @@ from django.http import HttpResponse
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from quantum_api_project.model.Q_gate import Q_Data
+from qiskit.circuit.library import MCXGate
 import io
 import numpy as np
+from qiskit.circuit.library import TGate, TdgGate, SGate, SdgGate
 
 import matplotlib.pyplot as plt
 class Quantum_Circuit_Logic:
@@ -58,6 +60,38 @@ class Quantum_Circuit_Logic:
                     qc.p(data.params[0] if data.params else np.pi / 2, data.qbits_index[0])
                 case 'sdg':
                     qc.sdg(data.qbits_index[0])
+                case 'mcx':
+                 controls = data.qbits_index[:-1]
+                 target = data.qbits_index[-1]
+                 qc.append(MCXGate(len(controls)), controls + [target])
+
+                case 'crx':
+                    qc.crx(data.params[0] if data.params else np.pi / 2,
+                        data.qbits_index[0], data.qbits_index[1])
+                case 'cry':
+                    qc.cry(data.params[0] if data.params else np.pi / 2,
+                        data.qbits_index[0], data.qbits_index[1])
+                case 'crz':
+                    qc.crz(data.params[0] if data.params else np.pi / 2,
+                        data.qbits_index[0], data.qbits_index[1])
+                case 'cp':
+                    qc.cp(data.params[0] if data.params else np.pi / 2,
+                        data.qbits_index[0], data.qbits_index[1])
+                case 'cy':
+                    qc.cy(data.qbits_index[0], data.qbits_index[1])
+                case 'ch':
+                    qc.ch(data.qbits_index[0], data.qbits_index[1])
+                case 'cswap':
+                    qc.cswap(*data.qbits_index)
+                case 'ct':
+                     qc.append(TGate().control(1), [data.qbits_index[0], data.qbits_index[1]])
+                case 'ctdg':
+                    qc.append(TdgGate().control(1), [data.qbits_index[0], data.qbits_index[1]])
+                case 'cs':
+                    qc.append(SGate().control(1), [data.qbits_index[0], data.qbits_index[1]])
+                case 'csdg':
+                    qc.append(SdgGate().control(1), [data.qbits_index[0], data.qbits_index[1]])
+                
                 # --- Fallback Guard Exception ---
                 case _:
                     raise ValueError(
