@@ -5,6 +5,7 @@ from quantum_api_project.controller.view import run_quantum_circuit
 from quantum_api_project.controller.view import create_circuit
 from quantum_api_project.controller.view import optmize_circuit
 from quantum_api_project.controller.view import optmize_circuit_image
+from quantum_api_project.controller.view import optmize_compose_circuit
 
 
 # 2. Add a simple homepage view function
@@ -20,5 +21,6 @@ urlpatterns = [
     path('api/draw-circuit/', create_circuit, name='draw_circuit'),
     path('api/optmize',optmize_circuit,name='optmize-circuit'),
     path('api/optmize/image',optmize_circuit_image,name='optmize-circuit_image'),
+    path('api/compose',optmize_compose_circuit,name='optmize_compose_circuit'),
     path('', homepage, name='home'), 
 ]

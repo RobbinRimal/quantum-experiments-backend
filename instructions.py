@@ -22,6 +22,7 @@ INVERSE_MAP = {
     "tdg": "t",
     "s": "sdg",
     "sdg": "s"
+    
 }
 
 # ---------------------------------------------------------------------
@@ -30,6 +31,7 @@ INVERSE_MAP = {
 # If the sum of their angles equals 0, they cancel out entirely.
 # ---------------------------------------------------------------------
 ROTATION_GATES = {"rx", "ry", "rz", "p"}
+
 
 # ---------------------------------------------------------------------
 # 3. THE COMMUTATION (GHOST SLIDING) RULES

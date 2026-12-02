@@ -10,6 +10,12 @@ from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 from qiskit import QuantumCircuit
 
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
+from quantum_api_project.model.Q_gate import Q_Data
+from quantum_api_project.logic.logic_optmize import Optmize
+from quantum_api_project.logic.compose_circuit import Quantum_Circuit_Composer, CircuitPart
 
 from quantum_api_project.model.Q_Data_Serializer import Q_GateSerializer
 
@@ -79,9 +85,66 @@ def optmize_circuit_image(request):
     optimized_gates = Optmize().optmize_quantum_gate(total_qbits, gates)
 
     circuitDrawyer = Quantum_Circuit_Logic()
-    return circuitDrawyer.drawCircuit(total_qbits, optimized_gates)
+    return circuitDrawyer.drawCircuit(total_qbits+1, optimized_gates)
 
-#just a utlity method to get data from user input.  
+def _parse_gates(raw_gates) -> list[Q_Data]:
+    return [
+        Q_Data(
+            gate_name=g["gate_name"],
+            qbits_index=list(g["qbits_index"]),
+            params=list(g.get("params", [])),
+        )
+        for g in raw_gates
+    ]
+
+
+@api_view(['POST'])
+def optmize_compose_circuit(request):
+    body = request.data
+    raw_parts = body.get("parts")
+    if not raw_parts:
+        return Response({"error": "'parts' must be a non-empty list"}, status=400)
+
+    optimize = body.get("optimize", True)
+    parts: list[CircuitPart] = []
+    next_free_wire = 0                      # used when a part has no qubit_map
+
+    try:
+        for n, raw in enumerate(raw_parts):
+            part_qbits = raw["total_qbits"]
+            gates = _parse_gates(raw["gates"])
+
+            if optimize:
+                # the optimizer adds one control qubit at index part_qbits
+                gates = Optmize().optmize_quantum_gate(part_qbits, gates)
+                part_width = part_qbits + 1
+            else:
+                part_width = part_qbits
+
+            qubit_map = raw.get("qubit_map")
+            if qubit_map is None:
+                # default: place the part on fresh wires after the previous one
+                qubit_map = list(range(next_free_wire, next_free_wire + part_width))
+            elif len(qubit_map) != part_width:
+                return Response(
+                    {"error": f"part {n}: qubit_map needs {part_width} entries "
+                              f"({part_qbits} qubits" + (" + 1 control" if optimize else "") + ")"},
+                    status=400,
+                )
+
+            next_free_wire = max(next_free_wire, max(qubit_map) + 1)
+            parts.append(CircuitPart(total_qbits=part_width, gates=gates, qubit_map=qubit_map))
+
+        total_wires = body.get("total_qbits") or next_free_wire
+        return Quantum_Circuit_Composer().draw_composed(parts, total_wires)
+
+    except (KeyError, TypeError) as e:
+        return Response({"error": f"invalid payload: {e!r}"}, status=400)
+    except ValueError as e:
+        return Response({"error": str(e)}, status=400)
+
+
+
 
 def gate_data(request):
     total_qbits= request.data.get('total_qbits')
