@@ -48,3 +48,102 @@
 2026-12-02 13:00:09,355 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 29..31): 2 gates left uncontrolled
 2026-12-02 15:32:25,742 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
 2026-12-02 15:32:25,744 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..3): 2 gates left uncontrolled
+2026-12-04 12:57:06,054 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-04 12:57:06,055 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..3): 2 gates left uncontrolled
+2026-12-04 13:19:47,778 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-04 13:19:47,780 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..3): 2 gates left uncontrolled
+2026-12-04 13:20:02,170 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 2
+2026-12-04 13:20:38,361 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 2
+2026-12-04 13:21:55,528 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 2
+2026-12-04 13:22:11,275 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-08 11:05:38,011 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-08 11:07:02,425 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 6
+2026-12-08 11:07:16,046 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 6
+2026-12-08 11:12:41,576 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 6
+2026-12-08 11:15:30,921 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-08 11:15:58,314 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-08 11:22:36,059 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 6
+2026-12-08 11:27:54,360 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-08 11:34:11,430 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 6
+2026-12-08 11:34:35,162 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 6
+2026-12-08 11:38:13,294 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 6
+2026-12-08 11:43:24,283 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-08 11:43:24,284 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..4): 4 gates left uncontrolled
+2026-12-08 11:43:24,284 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 5..9): 4 gates left uncontrolled
+2026-12-08 11:43:24,285 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 10..14): 4 gates left uncontrolled
+2026-12-08 11:43:24,285 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 15..19): 4 gates left uncontrolled
+2026-12-08 11:57:06,560 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-08 11:57:06,561 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..4): 4 gates left uncontrolled
+2026-12-08 11:57:06,561 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 5..9): 4 gates left uncontrolled
+2026-12-08 11:57:06,562 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 10..14): 4 gates left uncontrolled
+2026-12-08 11:57:06,562 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 15..19): 4 gates left uncontrolled
+2026-12-08 11:58:45,635 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-08 11:58:45,636 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..4): 4 gates left uncontrolled
+2026-12-08 11:58:45,637 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 5..9): 4 gates left uncontrolled
+2026-12-08 11:58:45,637 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 10..14): 4 gates left uncontrolled
+2026-12-08 11:58:45,637 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 15..19): 4 gates left uncontrolled
+2026-12-08 12:13:21,727 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-08 12:13:21,729 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 4..8): 4 gates left uncontrolled
+2026-12-08 12:13:21,729 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 13..17): 4 gates left uncontrolled
+2026-12-08 12:13:21,729 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..3): 2 gates left uncontrolled
+2026-12-08 12:13:21,729 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 9..11): 2 gates left uncontrolled
+2026-12-08 12:15:41,139 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-08 12:15:41,141 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 4..8): 4 gates left uncontrolled
+2026-12-08 12:15:41,141 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 13..17): 4 gates left uncontrolled
+2026-12-08 12:15:41,141 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..3): 2 gates left uncontrolled
+2026-12-08 12:15:41,141 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 9..11): 2 gates left uncontrolled
+2026-12-08 12:17:35,564 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-08 12:17:35,567 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 4..8): 4 gates left uncontrolled
+2026-12-08 12:17:35,567 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 13..17): 4 gates left uncontrolled
+2026-12-08 12:17:35,567 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..3): 2 gates left uncontrolled
+2026-12-08 12:17:35,567 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 9..11): 2 gates left uncontrolled
+2026-12-08 12:19:41,177 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-08 12:19:41,178 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..4): 4 gates left uncontrolled
+2026-12-08 12:19:41,178 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 5..13): 4 gates left uncontrolled
+2026-12-08 12:19:41,178 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 14..16): 2 gates left uncontrolled
+2026-12-08 12:24:03,324 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-08 12:24:03,326 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..9): 6 gates left uncontrolled
+2026-12-08 12:24:03,326 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 10..14): 4 gates left uncontrolled
+2026-12-08 12:27:03,906 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-08 12:29:06,456 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-09 14:21:51,466 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-09 14:44:39,863 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-09 14:44:39,917 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 4..8): 4 gates left uncontrolled
+2026-12-09 14:44:39,917 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 13..17): 4 gates left uncontrolled
+2026-12-09 14:44:39,917 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..3): 2 gates left uncontrolled
+2026-12-09 14:44:39,917 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 9..11): 2 gates left uncontrolled
+2026-12-09 15:02:47,099 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-09 15:02:47,100 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..4): 4 gates left uncontrolled
+2026-12-09 15:49:59,652 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-09 15:49:59,654 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..4): 4 gates left uncontrolled
+2026-12-09 15:49:59,654 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 5..9): 4 gates left uncontrolled
+2026-12-09 15:55:26,019 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-09 15:55:26,020 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..4): 4 gates left uncontrolled
+2026-12-09 15:55:26,020 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 5..9): 4 gates left uncontrolled
+2026-12-09 15:55:28,263 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-09 15:55:28,264 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..4): 4 gates left uncontrolled
+2026-12-09 15:55:28,264 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 5..9): 4 gates left uncontrolled
+2026-12-09 15:55:29,748 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-09 15:55:29,748 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..4): 4 gates left uncontrolled
+2026-12-09 15:55:29,748 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 5..9): 4 gates left uncontrolled
+2026-12-09 16:04:03,066 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-09 16:04:03,066 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..4): 4 gates left uncontrolled
+2026-12-09 16:06:31,443 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-09 16:06:31,443 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..3): 2 gates left uncontrolled
+2026-12-09 16:07:55,021 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-09 16:07:55,022 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..3): 2 gates left uncontrolled
+2026-12-09 16:14:43,756 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-09 16:14:43,757 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 2..6): 4 gates left uncontrolled
+2026-12-09 16:14:43,757 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..7): 2 gates left uncontrolled
+2026-12-14 12:04:03,874 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 4
+2026-12-14 12:04:03,876 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..9): 6 gates left uncontrolled
+2026-12-14 12:04:03,876 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 10..14): 4 gates left uncontrolled
+2026-12-14 12:27:15,960 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-14 12:27:15,962 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..4): 4 gates left uncontrolled
+2026-12-14 12:32:41,388 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-14 12:32:41,390 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..4): 4 gates left uncontrolled
+2026-12-14 12:58:10,168 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-14 12:58:10,168 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..5): 2 gates left uncontrolled
+2026-12-14 13:12:22,349 INFO quantum_api_project.logic.logic_optmize:162 - total number of gates merged/cancelled 0
+2026-12-14 13:12:22,350 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 3..7): 4 gates left uncontrolled
+2026-12-14 13:12:22,350 INFO quantum_api_project.logic.logic_optmize:292 - compute/uncompute block (gates 0..2): 2 gates left uncontrolled

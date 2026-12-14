@@ -47,6 +47,13 @@ class Quantum_Circuit_Logic:
                     c1,c2,x=data.qbits_index
                     qc.ccx(c1, c2, x)
 
+                                # --- Three Qubit / Multi-Controlled Gates ---
+                
+                case 'ccz':
+                    c1, c2, z = data.qbits_index
+                    qc.ccz(c1, c2, z)
+
+
                 # --- Parameterized Rotation Gates (Defaulting angle to pi/2) ---
                 case 'rx':
                     qc.rx(data.params[0] if data.params else np.pi / 2, data.qbits_index[0])
