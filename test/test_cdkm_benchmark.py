@@ -60,11 +60,19 @@ class Step2Only(Optmize):
         return list(gates)
 
 
-def cdkm_input(bits):
+def cdkm_input(bits, min_gates=0):
     # A full n-bit CDKM adder uses 2n+2 wires (carry-in and carry-out included).
     original = CDKMRippleCarryAdder(bits, kind="full")
     rich = transpile(original, basis_gates=RICH, optimization_level=0)
-    return transpile(rich, basis_gates=FLAT, optimization_level=0)
+    single = transpile(rich, basis_gates=FLAT, optimization_level=0)
+
+    # One adder has only 6n+1 gates, so apply it back-to-back on the same
+    # wires until the circuit reaches the requested minimum gate count.
+    copies = max(1, -(-min_gates // len(single.data)))
+    flat = QuantumCircuit(single.num_qubits)
+    for _ in range(copies):
+        flat.compose(single, inplace=True)
+    return flat
 
 
 def to_q_data(circuit):
@@ -200,8 +208,8 @@ def timed_build(builder, repeats):
     return result, 1000.0 * median(times)
 
 
-def benchmark(bits, repeats, extra_qiskit):
-    flat = cdkm_input(bits)
+def benchmark(bits, repeats, extra_qiskit, min_gates=0):
+    flat = cdkm_input(bits, min_gates)
     n = flat.num_qubits
     reference = matrix(qiskit_control(flat))
 
@@ -271,21 +279,25 @@ def benchmark(bits, repeats, extra_qiskit):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bits", type=int, nargs="+", default=[1, 2, 3, 4])
+    parser.add_argument("--qubits", type=int, nargs="+", default=[4, 6],
+                        help="Input qubit counts (even numbers; qubits = 2*bits + 2).")
+    parser.add_argument("--min-gates", type=int, default=100,
+                        help="Repeat the adder until the input has at least this many gates.")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--extra-qiskit", action="store_true",
                         help="Also test Qiskit pre-optimisation and conjugate reduction.")
     parser.add_argument("--csv", type=Path, default=Path("cdkm_benchmark.csv"))
     args = parser.parse_args()
 
-    if any(n < 1 or n > 4 for n in args.bits):
-        parser.error("--bits must be between 1 and 4 (full-matrix checks).")
+    if any(q < 4 or q > 10 or q % 2 for q in args.qubits):
+        parser.error("--qubits must be even and between 4 and 10 (full-matrix checks).")
     if args.repeats < 1:
         parser.error("--repeats must be at least one.")
 
     rows = []
-    for bits in args.bits:
-        rows.extend(benchmark(bits, args.repeats, args.extra_qiskit))
+    for qubits in args.qubits:
+        bits = (qubits - 2) // 2
+        rows.extend(benchmark(bits, args.repeats, args.extra_qiskit, args.min_gates))
 
     args.csv.parent.mkdir(parents=True, exist_ok=True)
     with args.csv.open("w", newline="", encoding="utf-8") as output:
