@@ -1,18 +1,24 @@
 """Quantum Volume circuit benchmark for the project's actual Optmize implementation.
 
-Place this file in test/ inside the backend directory (the directory containing
-quantum_api_project/). Run it directly in VS Code using the project interpreter,
-or from the backend directory:
+Run from the backend directory with the project's Python environment
+(or directly in VS Code; the backend package is located automatically):
 
-    venv/bin/python test/test_quantum_volume_benchmark.py --qubits 4 6 8
+    venv/bin/python test/test_quantum_volume_benchmark.py --extra-qiskit
+    venv/bin/python test/test_quantum_volume_benchmark.py --qubits 4 6 8 --repeats 5
 
-The backend package is located automatically; PYTHONPATH is not required.
+--extra-qiskit adds Qiskit pre-optimisation and conjugate reduction
+(7 methods x 2 levels per size, as used in the report). ./run_benchmarks.sh
+always passes it. Use --csv PATH to write somewhere else.
 
-The default run writes quantum_volume_benchmark.csv in the backend root. All circuits have the same logical
-wire order, with the additional control on the last wire. No helper qubits
-are allocated during output compilation. Equivalence is verified numerically,
-including global phase. The written interpretation and Qiskit comparisons
-are saved in a separate CSV, not printed in the console.
+Output:
+    results/benchmarks/quantum_volume/quantum_volume_benchmark.csv
+    results/benchmarks/quantum_volume/quantum_volume_benchmark_interpretation.csv
+
+All circuits have the same logical wire order, with the additional control
+on the last wire. No helper qubits are allocated during output compilation.
+Equivalence is verified numerically, including global phase. The written
+interpretation and Qiskit comparisons are saved in a separate CSV, not
+printed in the console. Inputs are fixed circuits loaded from test/qv_inputs/.
 """
 
 import argparse
@@ -82,11 +88,31 @@ QUBIT_COUNTS = (4, 6, 8)
 VOLUME_LAYERS = 2
 
 
+INPUT_DIR = Path(__file__).resolve().parent / "qv_inputs"
+
+
 def quantum_volume_input(n):
-    """Reproduce the project's seeded random circuit for this size."""
+    """Return the project's seeded random circuit for this size.
+
+    Qiskit does not decompose the random two-qubit blocks identically in every
+    Python process, so the flattened circuit is built once, saved as QPY and
+    reloaded on every later run. This keeps all runs (and
+    structure_analysis.py) on exactly the same gate list. Delete the file in
+    test/qv_inputs/ to build a new instance.
+    """
+    from qiskit import qpy
+
+    path = INPUT_DIR / f"qv_{n}q_layers{VOLUME_LAYERS}_seed{n}.qpy"
+    if path.exists():
+        with path.open("rb") as f:
+            return qpy.load(f)[0]
     original = quantum_volume(n, VOLUME_LAYERS, seed=n)
     rich = transpile(original, basis_gates=RICH, optimization_level=0)
-    return transpile(rich, basis_gates=FLAT, optimization_level=0)
+    flat = transpile(rich, basis_gates=FLAT, optimization_level=0)
+    INPUT_DIR.mkdir(exist_ok=True)
+    with path.open("wb") as f:
+        qpy.dump(flat, f)
+    return flat
 
 
 def to_q_data(circuit):
@@ -451,11 +477,14 @@ def interpret_results(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--qubits", type=int, nargs="+", default=list(QUBIT_COUNTS))
-    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--qubits", type=int, nargs="+", default=list(QUBIT_COUNTS),
+                        help="Qubit counts: 4, 6 and/or 8 (fixed inputs in test/qv_inputs/).")
+    parser.add_argument("--repeats", type=int, default=5,
+                        help="Timed builds per method; the median is reported (default 5).")
     parser.add_argument("--extra-qiskit", action="store_true",
-                        help="Also test Qiskit pre-optimisation and conjugate reduction.")
-    parser.add_argument("--csv", type=Path, default=PROJECT_ROOT / "quantum_volume_benchmark.csv")
+                        help="Also run Qiskit_optimiser and Qiskit_reduction (7 methods x 2 levels = 14 checks per size, as in the report).")
+    parser.add_argument("--csv", type=Path, default=PROJECT_ROOT / "results" / "benchmarks" / "quantum_volume" / "quantum_volume_benchmark.csv",
+                        help="Output CSV (default results/benchmarks/quantum_volume/quantum_volume_benchmark.csv). Interpretation file is written next to it.")
     args = parser.parse_args()
 
     if any(n not in QUBIT_COUNTS for n in args.qubits):
