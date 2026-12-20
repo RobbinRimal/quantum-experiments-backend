@@ -82,11 +82,31 @@ QUBIT_COUNTS = (4, 6, 8)
 VOLUME_LAYERS = 2
 
 
+INPUT_DIR = Path(__file__).resolve().parent / "qv_inputs"
+
+
 def quantum_volume_input(n):
-    """Reproduce the project's seeded random circuit for this size."""
+    """Return the project's seeded random circuit for this size.
+
+    Qiskit does not decompose the random two-qubit blocks identically in every
+    Python process, so the flattened circuit is built once, saved as QPY and
+    reloaded on every later run. This keeps all runs (and
+    structure_analysis.py) on exactly the same gate list. Delete the file in
+    test/qv_inputs/ to build a new instance.
+    """
+    from qiskit import qpy
+
+    path = INPUT_DIR / f"qv_{n}q_layers{VOLUME_LAYERS}_seed{n}.qpy"
+    if path.exists():
+        with path.open("rb") as f:
+            return qpy.load(f)[0]
     original = quantum_volume(n, VOLUME_LAYERS, seed=n)
     rich = transpile(original, basis_gates=RICH, optimization_level=0)
-    return transpile(rich, basis_gates=FLAT, optimization_level=0)
+    flat = transpile(rich, basis_gates=FLAT, optimization_level=0)
+    INPUT_DIR.mkdir(exist_ok=True)
+    with path.open("wb") as f:
+        qpy.dump(flat, f)
+    return flat
 
 
 def to_q_data(circuit):

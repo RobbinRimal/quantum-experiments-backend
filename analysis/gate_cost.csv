@@ -1,0 +1,17 @@
+gate,cnot_plain,cnot_controlled
+h,0,1
+x,0,1
+y,0,1
+z,0,1
+s,0,2
+sdg,0,2
+t,0,2
+tdg,0,2
+rx,0,2
+ry,0,2
+rz,0,2
+p,0,2
+cx,1,6
+cz,1,6
+swap,3,8
+ccx,6,14

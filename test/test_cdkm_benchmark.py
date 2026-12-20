@@ -3,7 +3,7 @@
 Place this file in the backend directory (the directory containing
 quantum_api_project/) and run using the project's Python environment:
 
-    python test_cdkm_benchmark.py --bits 1 2 3 4
+    python test_cdkm_benchmark.py --extra-qiskit   (single adders at 4, 6, 8 qubits)
 
 The default run writes cdkm_benchmark.csv. All circuits have the same logical
 wire order, with the additional control on the last wire. No helper qubits
@@ -279,9 +279,9 @@ def benchmark(bits, repeats, extra_qiskit, min_gates=0):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--qubits", type=int, nargs="+", default=[4, 6],
+    parser.add_argument("--qubits", type=int, nargs="+", default=[4, 6, 8],
                         help="Input qubit counts (even numbers; qubits = 2*bits + 2).")
-    parser.add_argument("--min-gates", type=int, default=100,
+    parser.add_argument("--min-gates", type=int, default=0,
                         help="Repeat the adder until the input has at least this many gates.")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--extra-qiskit", action="store_true",
