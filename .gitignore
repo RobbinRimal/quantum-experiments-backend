@@ -20,3 +20,6 @@ test.py
 test/test1.py
 test/test_vbe_adder_benchmark .py
 .DS_Store
+
+# Local run logs
+results/logs/

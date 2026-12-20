@@ -1,14 +1,22 @@
 """CDKM benchmark for the project's actual Optmize implementation.
 
-Place this file in the backend directory (the directory containing
-quantum_api_project/) and run using the project's Python environment:
+Run from the backend directory with the project's Python environment
+(or directly in VS Code; the backend package is located automatically):
 
-    python test_cdkm_benchmark.py --extra-qiskit   (single adders at 4, 6, 8 qubits)
+    venv/bin/python test/test_cdkm_benchmark.py --extra-qiskit
+    venv/bin/python test/test_cdkm_benchmark.py --qubits 4 6 8 --repeats 5
 
-The default run writes cdkm_benchmark.csv. All circuits have the same logical
-wire order, with the additional control on the last wire. No helper qubits
-are allocated during output compilation. Equivalence is verified numerically,
-including global phase.
+--extra-qiskit adds Qiskit pre-optimisation and conjugate reduction
+(7 methods x 2 levels per size, as used in the report). ./run_benchmarks.sh
+always passes it. Use --csv PATH to write somewhere else.
+
+Output:
+    results/benchmarks/cdkm/cdkm_benchmark.csv
+    results/benchmarks/cdkm/cdkm_benchmark_interpretation.txt
+
+All circuits have the same logical wire order, with the additional control
+on the last wire. No helper qubits are allocated during output compilation.
+Equivalence is verified numerically, including global phase.
 """
 import sys
 from pathlib import Path
@@ -283,10 +291,12 @@ def main():
                         help="Input qubit counts (even numbers; qubits = 2*bits + 2).")
     parser.add_argument("--min-gates", type=int, default=0,
                         help="Repeat the adder until the input has at least this many gates.")
-    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--repeats", type=int, default=5,
+                        help="Timed builds per method; the median is reported (default 5).")
     parser.add_argument("--extra-qiskit", action="store_true",
-                        help="Also test Qiskit pre-optimisation and conjugate reduction.")
-    parser.add_argument("--csv", type=Path, default=Path("cdkm_benchmark.csv"))
+                        help="Also run Qiskit_optimiser and Qiskit_reduction (7 methods x 2 levels = 14 checks per size, as in the report).")
+    parser.add_argument("--csv", type=Path, default=Path(__file__).resolve().parents[1] / "results" / "benchmarks" / "cdkm" / "cdkm_benchmark.csv",
+                        help="Output CSV (default results/benchmarks/cdkm/cdkm_benchmark.csv).")
     args = parser.parse_args()
 
     if any(q < 4 or q > 10 or q % 2 for q in args.qubits):
