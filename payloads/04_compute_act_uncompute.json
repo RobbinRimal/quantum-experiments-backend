@@ -1,0 +1,25 @@
+{
+  "total_qbits": 4,
+  "gates": [
+    {"gate_name": "x", "qbits_index": [0]},
+    {"gate_name": "h", "qbits_index": [1]},
+    {"gate_name": "y", "qbits_index": [2]},
+    {"gate_name": "z", "qbits_index": [3]},
+    {"gate_name": "cx", "qbits_index": [0, 1]},
+    {"gate_name": "cx", "qbits_index": [2, 3]},
+    {"gate_name": "x", "qbits_index": [0]},
+    {"gate_name": "h", "qbits_index": [1]},
+    {"gate_name": "y", "qbits_index": [2]},
+    {"gate_name": "z", "qbits_index": [3]},
+    {"gate_name": "z", "qbits_index": [0]},
+    {"gate_name": "y", "qbits_index": [1]},
+    {"gate_name": "h", "qbits_index": [2]},
+    {"gate_name": "x", "qbits_index": [3]},
+    {"gate_name": "cx", "qbits_index": [0, 1]},
+    {"gate_name": "cx", "qbits_index": [2, 3]},
+    {"gate_name": "z", "qbits_index": [0]},
+    {"gate_name": "y", "qbits_index": [1]},
+    {"gate_name": "h", "qbits_index": [2]},
+    {"gate_name": "x", "qbits_index": [3]}
+  ]
+}
