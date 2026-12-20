@@ -1,17 +1,22 @@
 """Multi-controlled X (MCX) benchmark for the project's actual Optmize implementation.
 
-Place this file in test/ inside the backend directory (the directory containing
-quantum_api_project/). Run it directly in VS Code using the project interpreter,
-or from the backend directory:
+Run from the backend directory with the project's Python environment
+(or directly in VS Code; the backend package is located automatically):
 
-    venv/bin/python test/test_mcx_benchmark.py --controls 3 4 5
+    venv/bin/python test/test_mcx_benchmark.py --extra-qiskit
+    venv/bin/python test/test_mcx_benchmark.py --controls 3 4 5 --repeats 5
 
-The backend package is located automatically; PYTHONPATH is not required.
+--extra-qiskit adds Qiskit pre-optimisation and conjugate reduction
+(7 methods x 2 levels per size, as used in the report). ./run_benchmarks.sh
+always passes it. Use --csv PATH to write somewhere else.
 
-The default run writes mcx_benchmark.csv in the backend root. All circuits have the same logical
-wire order, with the additional control on the last wire. No helper qubits
-are allocated during output compilation. Equivalence is verified numerically,
-including global phase.
+Output:
+    results/benchmarks/mcx/mcx_benchmark.csv
+    results/benchmarks/mcx/mcx_benchmark_interpretation.txt
+
+All circuits have the same logical wire order, with the additional control
+on the last wire. No helper qubits are allocated during output compilation.
+Equivalence is verified numerically, including global phase.
 """
 
 import argparse
@@ -388,11 +393,14 @@ def interpret_results(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--controls", type=int, nargs="+", default=list(CONTROL_COUNTS))
-    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--controls", type=int, nargs="+", default=list(CONTROL_COUNTS),
+                        help="Number of MCX controls, 3-5 (uses 2k-1 qubits incl. work qubits).")
+    parser.add_argument("--repeats", type=int, default=5,
+                        help="Timed builds per method; the median is reported (default 5).")
     parser.add_argument("--extra-qiskit", action="store_true",
-                        help="Also test Qiskit pre-optimisation and conjugate reduction.")
-    parser.add_argument("--csv", type=Path, default=PROJECT_ROOT / "mcx_benchmark.csv")
+                        help="Also run Qiskit_optimiser and Qiskit_reduction (7 methods x 2 levels = 14 checks per size, as in the report).")
+    parser.add_argument("--csv", type=Path, default=PROJECT_ROOT / "results" / "benchmarks" / "mcx" / "mcx_benchmark.csv",
+                        help="Output CSV (default results/benchmarks/mcx/mcx_benchmark.csv). Interpretation file is written next to it.")
     args = parser.parse_args()
 
     if any(k not in CONTROL_COUNTS for k in args.controls):

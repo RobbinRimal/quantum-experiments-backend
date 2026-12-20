@@ -1,17 +1,21 @@
 """VBE benchmark for the project's actual Optmize implementation.
 
-Place this file in test/ inside the backend directory (the directory containing
-quantum_api_project/). Run it directly in VS Code using the project interpreter,
-or from the backend directory:
+Run from the backend directory with the project's Python environment
+(or directly in VS Code; the backend package is located automatically):
 
-    venv/bin/python test/test_vbe_adder_benchmark.py --bits 1 2 3
+    venv/bin/python test/test_vbe_adder_benchmark.py --extra-qiskit
+    venv/bin/python test/test_vbe_adder_benchmark.py --bits 1 2 3 --repeats 5
 
-The backend package is located automatically; PYTHONPATH is not required.
+--extra-qiskit adds Qiskit pre-optimisation and conjugate reduction
+(7 methods x 2 levels per size, as used in the report). ./run_benchmarks.sh
+always passes it. Use --csv PATH to write somewhere else.
 
-The default run writes vbe_adder_benchmark.csv in the backend root. All circuits have the same logical
-wire order, with the additional control on the last wire. No helper qubits
-are allocated during output compilation. Equivalence is verified numerically,
-including global phase.
+Output:
+    results/benchmarks/vbe_adder/vbe_adder_benchmark.csv
+
+All circuits have the same logical wire order, with the additional control
+on the last wire. No helper qubits are allocated during output compilation.
+Equivalence is verified numerically, including global phase.
 """
 
 import argparse
@@ -285,11 +289,14 @@ def benchmark(bits, repeats, extra_qiskit):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bits", type=int, nargs="+", default=[1, 2, 3])
-    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--bits", type=int, nargs="+", default=[1, 2, 3],
+                        help="Adder width in bits, 1-3 (full-matrix checks).")
+    parser.add_argument("--repeats", type=int, default=5,
+                        help="Timed builds per method; the median is reported (default 5).")
     parser.add_argument("--extra-qiskit", action="store_true",
-                        help="Also test Qiskit pre-optimisation and conjugate reduction.")
-    parser.add_argument("--csv", type=Path, default=PROJECT_ROOT / "vbe_adder_benchmark.csv")
+                        help="Also run Qiskit_optimiser and Qiskit_reduction (7 methods x 2 levels = 14 checks per size, as in the report).")
+    parser.add_argument("--csv", type=Path, default=PROJECT_ROOT / "results" / "benchmarks" / "vbe_adder" / "vbe_adder_benchmark.csv",
+                        help="Output CSV (default results/benchmarks/vbe_adder/vbe_adder_benchmark.csv).")
     args = parser.parse_args()
 
     if any(n < 1 or n > 3 for n in args.bits):

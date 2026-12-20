@@ -1,6 +1,6 @@
 """Timing-only scaling run beyond the sizes of the main benchmark.
 
-Run:  python3 test_interpret/scaling_timing.py
+Run:  python3 analysis/scaling_timing.py
 
 The main benchmark stops at about ten qubits because its equivalence check
 builds the full unitary matrix. This script builds larger instances of three
@@ -10,7 +10,7 @@ after one warm-up), and counts CNOTs after translation to {cx, u} at
 optimisation level 0. It does NOT check equivalence: the larger circuits are
 too big for a full matrix comparison.
 
-Output: scaling.csv next to this script.
+Output: results/analysis/scaling.csv.
 """
 
 import csv
@@ -21,6 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 TEST = ROOT / "test"
+OUT = ROOT / "results" / "analysis"
 sys.path.insert(0, str(ROOT))
 
 # key, script, input builder, sizes passed to the builder
@@ -64,7 +65,8 @@ def main():
             }
             rows.append(row)
             print(row, flush=True)
-    path = HERE / "scaling.csv"
+    path = OUT / "scaling.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()

@@ -1,6 +1,6 @@
 """Explain the benchmark results: what the optimiser does to each test circuit.
 
-Run:  python3 test_interpret/structure_analysis.py
+Run:  python3 analysis/structure_analysis.py
 
 For every test circuit and size this script builds the same flattened input
 circuit as the benchmark script, runs the project's Optmize steps one by one
@@ -13,7 +13,7 @@ It also writes the CNOT cost of every gate in the input gate set, on its own
 and with one control added, so the report can explain why some circuits gain
 more than others.
 
-Outputs (next to this script):
+Outputs (in results/analysis/):
   structure.csv  one row per circuit and size
   gate_cost.csv  one row per gate type
 
@@ -31,6 +31,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 TEST = ROOT / "test"
+OUT = ROOT / "results" / "analysis"
 sys.path.insert(0, str(ROOT))
 
 from qiskit import QuantumCircuit, transpile  # noqa: E402
@@ -120,6 +121,7 @@ def analyse(key, module, builder, size):
 
 
 def write(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
@@ -133,8 +135,8 @@ def main():
         module = load_module(script)
         for size in sizes:
             rows.append(analyse(key, module, builder, size))
-    write(HERE / "structure.csv", rows)
-    write(HERE / "gate_cost.csv", gate_costs())
+    write(OUT / "structure.csv", rows)
+    write(OUT / "gate_cost.csv", gate_costs())
 
 
 if __name__ == "__main__":
