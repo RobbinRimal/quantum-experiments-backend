@@ -1,0 +1,10 @@
+{
+  "total_qbits": 3,
+  "gates": [
+    {"gate_name": "t", "qbits_index": [0]},
+    {"gate_name": "x", "qbits_index": [1]},
+    {"gate_name": "s", "qbits_index": [2]},
+    {"gate_name": "tdg", "qbits_index": [0]},
+    {"gate_name": "sdg", "qbits_index": [2]}
+  ]
+}

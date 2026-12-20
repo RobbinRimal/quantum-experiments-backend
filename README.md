@@ -134,6 +134,262 @@ A single script can also be run on its own:
 venv/bin/python test/test_mcx_benchmark.py --extra-qiskit --controls 3 4 5 --repeats 5
 ```
 
+### Live benchmark payloads
+
+For live benchmark testing against the running API, `payloads/` holds eight small circuits, one JSON file each, ready to post to `/api/optmize`, `/api/optmize/image` or `/api/draw-circuit/`. Each one tests one feature of the optimiser (step 1: cancel and merge; step 2: compute–action–uncompute blocks; step 3: controlled-gate synthesis). The expected outputs below were checked against Qiskit's `control(1)` of the input (exactly equal, global phase included). The control qubit is the new last wire, index `total_qbits`.
+
+| # | File | Circuit (short name) | What it tests | Qubits | Gates in | Removed (step 1) | Blocks (step 2) | Uncontrolled out | Controlled out | Expected output |
+|---|------|---------|---------------|-------:|---------:|-----------------:|----------------:|-----------------:|---------------:|-----------------|
+| 1 | `payloads/01_self_inverse.json` | Self-inverse gate cancellation (*Same gate twice*) | Same gate twice: `h h`, `z z`, `cx cx` cancel | 3 | 7 | 6 | 0 | 0 | 1 | `cx[3,1]` |
+| 2 | `payloads/02_conjugate_pair.json` | Conjugate-pair cancellation (*Gate and its inverse*) | Gate and its inverse: `t tdg`, `s sdg` cancel | 3 | 5 | 4 | 0 | 0 | 1 | `cx[3,1]` |
+| 3 | `payloads/03_rotation_phase.json` | Rotation / phase merging (*Two rotations*) | three `p` sum to 2π (removed); four `rx` merge into one `rx(−π/2)` | 3 | 8 | 6 | 0 | 0 | 2 | `cx[3,1] crx[3,2]` |
+| 4 | `payloads/04_compute_act_uncompute.json` | Compute–action–uncompute (*Mirror order*) | Mirror order U · A · U†; only the 4 CNOTs are controlled | 4 | 20 | 0 | 2 | 16 | 4 | 4 × `ccx`, 16 gates copied |
+| 5 | `payloads/05_reordered_inverse.json` | Reordered-inverse block (*Different order*) | U† has the right gates in another order | 4 | 22 | 2 | 3 | 14 | 6 | 4 × `ccx`, 2 × `cz` |
+| 6 | `payloads/06_commuting_blocks.json` | Block detection (*Gates in between*) | `s` on q2 moves past two gates to reach the action | 4 | 21 | 4 | 1 | 6 | 11 | 11 controlled gates |
+| 7 | `payloads/07_nested_blocks.json` | Nested compute/uncompute (*Blocks inside blocks*) | Inner block found in round 1, outer block in round 2 | 3 | 7 | 0 | 2 | 6¹ | 3 | `ccz`, 2 × `ccx` |
+| 8 | `payloads/08_controlled_synthesis.json` | Controlled-gate synthesis (*No block*) | No block: every gate type gets its controlled version | 4 | 17 | 0 | 0 | 0 | 17 | every gate controlled |
+
+“Uncontrolled out” counts output gates without the control wire. For every case except #7 this equals the gates of U and U†.
+¹ #7: 4 gates are in U and U† (h, x, x, h). The other 2 (`sdg[1]`, `s[1]`) come from writing controlled `cy` (`ccy`, which has no Qiskit name) as `sdg · ccx · s` on the target.
+
+These eight payloads are separate from the eight scripted benchmark circuits in `test/` above: the scripts measure cost at several sizes, the payloads are for quick live checks of each optimiser feature.
+
+Live test with the server running (`./run.sh`):
+
+```bash
+# text output (optimised, controlled gate list)
+curl -X POST http://127.0.0.1:8000/api/optmize \
+  -H "Content-Type: application/json" \
+  -d @payloads/01_self_inverse.json
+
+# image of the optimised circuit
+curl -X POST http://127.0.0.1:8000/api/optmize/image \
+  -H "Content-Type: application/json" \
+  -d @payloads/01_self_inverse.json --output self_inverse.png
+
+# all eight: input image, optimised image and gate list
+mkdir -p out
+for f in payloads/*.json; do
+  n=$(basename "$f" .json)
+  curl -s -X POST http://127.0.0.1:8000/api/draw-circuit/ -H "Content-Type: application/json" -d @"$f" -o "out/${n}_input.png"
+  curl -s -X POST http://127.0.0.1:8000/api/optmize/image -H "Content-Type: application/json" -d @"$f" -o "out/${n}_result.png"
+  echo "== $n"; curl -s -X POST http://127.0.0.1:8000/api/optmize -H "Content-Type: application/json" -d @"$f"; echo
+done
+```
+
+Payloads (click to expand; same content as the files):
+
+<details>
+<summary>1. Self-inverse gate cancellation — <code>payloads/01_self_inverse.json</code></summary>
+
+```json
+{
+  "total_qbits": 3,
+  "gates": [
+    {"gate_name": "h", "qbits_index": [0]},
+    {"gate_name": "x", "qbits_index": [1]},
+    {"gate_name": "z", "qbits_index": [2]},
+    {"gate_name": "h", "qbits_index": [0]},
+    {"gate_name": "z", "qbits_index": [2]},
+    {"gate_name": "cx", "qbits_index": [0, 1]},
+    {"gate_name": "cx", "qbits_index": [0, 1]}
+  ]
+}
+```
+
+</details>
+
+<details>
+<summary>2. Conjugate-pair cancellation — <code>payloads/02_conjugate_pair.json</code></summary>
+
+```json
+{
+  "total_qbits": 3,
+  "gates": [
+    {"gate_name": "t", "qbits_index": [0]},
+    {"gate_name": "x", "qbits_index": [1]},
+    {"gate_name": "s", "qbits_index": [2]},
+    {"gate_name": "tdg", "qbits_index": [0]},
+    {"gate_name": "sdg", "qbits_index": [2]}
+  ]
+}
+```
+
+</details>
+
+<details>
+<summary>3. Rotation / phase merging — <code>payloads/03_rotation_phase.json</code></summary>
+
+```json
+{
+  "total_qbits": 3,
+  "gates": [
+    {"gate_name": "p", "qbits_index": [0], "params": [1.5707963267948966]},
+    {"gate_name": "x", "qbits_index": [1]},
+    {"gate_name": "rx", "qbits_index": [2], "params": [0.7853981633974483]},
+    {"gate_name": "p", "qbits_index": [0], "params": [1.5707963267948966]},
+    {"gate_name": "rx", "qbits_index": [2], "params": [0.7853981633974483]},
+    {"gate_name": "p", "qbits_index": [0], "params": [3.141592653589793]},
+    {"gate_name": "rx", "qbits_index": [2], "params": [-1.5707963267948966]},
+    {"gate_name": "rx", "qbits_index": [2], "params": [-1.5707963267948966]}
+  ]
+}
+```
+
+</details>
+
+<details>
+<summary>4. Compute–action–uncompute — <code>payloads/04_compute_act_uncompute.json</code></summary>
+
+```json
+{
+  "total_qbits": 4,
+  "gates": [
+    {"gate_name": "x", "qbits_index": [0]},
+    {"gate_name": "h", "qbits_index": [1]},
+    {"gate_name": "y", "qbits_index": [2]},
+    {"gate_name": "z", "qbits_index": [3]},
+    {"gate_name": "cx", "qbits_index": [0, 1]},
+    {"gate_name": "cx", "qbits_index": [2, 3]},
+    {"gate_name": "x", "qbits_index": [0]},
+    {"gate_name": "h", "qbits_index": [1]},
+    {"gate_name": "y", "qbits_index": [2]},
+    {"gate_name": "z", "qbits_index": [3]},
+    {"gate_name": "z", "qbits_index": [0]},
+    {"gate_name": "y", "qbits_index": [1]},
+    {"gate_name": "h", "qbits_index": [2]},
+    {"gate_name": "x", "qbits_index": [3]},
+    {"gate_name": "cx", "qbits_index": [0, 1]},
+    {"gate_name": "cx", "qbits_index": [2, 3]},
+    {"gate_name": "z", "qbits_index": [0]},
+    {"gate_name": "y", "qbits_index": [1]},
+    {"gate_name": "h", "qbits_index": [2]},
+    {"gate_name": "x", "qbits_index": [3]}
+  ]
+}
+```
+
+</details>
+
+<details>
+<summary>5. Reordered-inverse block — <code>payloads/05_reordered_inverse.json</code></summary>
+
+```json
+{
+  "total_qbits": 4,
+  "gates": [
+    {"gate_name": "x", "qbits_index": [0]},
+    {"gate_name": "h", "qbits_index": [1]},
+    {"gate_name": "s", "qbits_index": [2]},
+    {"gate_name": "t", "qbits_index": [3]},
+    {"gate_name": "cx", "qbits_index": [0, 1]},
+    {"gate_name": "cx", "qbits_index": [2, 3]},
+    {"gate_name": "x", "qbits_index": [0]},
+    {"gate_name": "h", "qbits_index": [1]},
+    {"gate_name": "sdg", "qbits_index": [2]},
+    {"gate_name": "tdg", "qbits_index": [3]},
+    {"gate_name": "rx", "qbits_index": [0], "params": [1.5707963267948966]},
+    {"gate_name": "y", "qbits_index": [1]},
+    {"gate_name": "z", "qbits_index": [2]},
+    {"gate_name": "z", "qbits_index": [3]},
+    {"gate_name": "cx", "qbits_index": [0, 1]},
+    {"gate_name": "z", "qbits_index": [2]},
+    {"gate_name": "rx", "qbits_index": [0], "params": [-1.5707963267948966]},
+    {"gate_name": "y", "qbits_index": [1]},
+    {"gate_name": "h", "qbits_index": [2]},
+    {"gate_name": "cx", "qbits_index": [2, 3]},
+    {"gate_name": "h", "qbits_index": [2]},
+    {"gate_name": "z", "qbits_index": [3]}
+  ]
+}
+```
+
+</details>
+
+<details>
+<summary>6. Block detection (gates in between) — <code>payloads/06_commuting_blocks.json</code></summary>
+
+```json
+{
+  "total_qbits": 4,
+  "gates": [
+    {"gate_name": "h", "qbits_index": [0]},
+    {"gate_name": "x", "qbits_index": [1]},
+    {"gate_name": "s", "qbits_index": [2]},
+    {"gate_name": "h", "qbits_index": [3]},
+    {"gate_name": "cx", "qbits_index": [0, 1]},
+    {"gate_name": "cx", "qbits_index": [2, 3]},
+    {"gate_name": "h", "qbits_index": [0]},
+    {"gate_name": "x", "qbits_index": [1]},
+    {"gate_name": "cz", "qbits_index": [2, 3]},
+    {"gate_name": "x", "qbits_index": [0]},
+    {"gate_name": "h", "qbits_index": [1]},
+    {"gate_name": "sdg", "qbits_index": [2]},
+    {"gate_name": "h", "qbits_index": [3]},
+    {"gate_name": "x", "qbits_index": [0]},
+    {"gate_name": "s", "qbits_index": [2]},
+    {"gate_name": "z", "qbits_index": [3]},
+    {"gate_name": "cx", "qbits_index": [1, 2]},
+    {"gate_name": "cx", "qbits_index": [0, 3]},
+    {"gate_name": "h", "qbits_index": [1]},
+    {"gate_name": "sdg", "qbits_index": [2]},
+    {"gate_name": "z", "qbits_index": [3]}
+  ]
+}
+```
+
+</details>
+
+<details>
+<summary>7. Nested compute/uncompute — <code>payloads/07_nested_blocks.json</code></summary>
+
+```json
+{
+  "total_qbits": 3,
+  "gates": [
+    {"gate_name": "h", "qbits_index": [0]},
+    {"gate_name": "cz", "qbits_index": [0, 1]},
+    {"gate_name": "x", "qbits_index": [2]},
+    {"gate_name": "cx", "qbits_index": [1, 2]},
+    {"gate_name": "x", "qbits_index": [2]},
+    {"gate_name": "cy", "qbits_index": [0, 1]},
+    {"gate_name": "h", "qbits_index": [0]}
+  ]
+}
+```
+
+</details>
+
+<details>
+<summary>8. Controlled-gate synthesis — <code>payloads/08_controlled_synthesis.json</code></summary>
+
+```json
+{
+  "total_qbits": 4,
+  "gates": [
+    {"gate_name": "h", "qbits_index": [0]},
+    {"gate_name": "x", "qbits_index": [1]},
+    {"gate_name": "y", "qbits_index": [2]},
+    {"gate_name": "z", "qbits_index": [3]},
+    {"gate_name": "s", "qbits_index": [0]},
+    {"gate_name": "sdg", "qbits_index": [1]},
+    {"gate_name": "t", "qbits_index": [2]},
+    {"gate_name": "tdg", "qbits_index": [3]},
+    {"gate_name": "rx", "qbits_index": [0], "params": [1.5707963267948966]},
+    {"gate_name": "ry", "qbits_index": [1], "params": [0.7853981633974483]},
+    {"gate_name": "rz", "qbits_index": [2], "params": [3.141592653589793]},
+    {"gate_name": "p", "qbits_index": [3], "params": [1.0471975511965976]},
+    {"gate_name": "cx", "qbits_index": [0, 1]},
+    {"gate_name": "cz", "qbits_index": [1, 2]},
+    {"gate_name": "swap", "qbits_index": [2, 3]},
+    {"gate_name": "ccx", "qbits_index": [0, 1, 2]},
+    {"gate_name": "mcx", "qbits_index": [0, 1, 2, 3]}
+  ]
+}
+```
+
+</details>
+
 ### Benchmark flags
 
 Every script prints its flags with `--help`.
@@ -216,6 +472,7 @@ quantum_api_project/
 │   └── Q_Data_Serializer.py      Request serializers
 ├── settings.py, urls.py
 test/                             Benchmark scripts (+ qv_inputs/ fixed QV circuits)
+payloads/                         JSON payloads for live benchmark testing (eight circuits)
 analysis/                         Result analysis scripts
 results/                          Benchmark and analysis outputs
 instructions.py                   Gate rule tables (inverse map, rotation gates)
