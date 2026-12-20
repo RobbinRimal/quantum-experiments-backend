@@ -138,49 +138,15 @@ venv/bin/python test/test_mcx_benchmark.py --extra-qiskit --controls 3 4 5 --rep
 
 For live benchmark testing against the running API, `payloads/` holds eight small circuits, one JSON file each, ready to post to `/api/optmize`, `/api/optmize/image` or `/api/draw-circuit/`. Each one tests one feature of the optimiser (step 1: cancel and merge; step 2: compute–action–uncompute blocks; step 3: controlled-gate synthesis). The expected outputs below were checked against Qiskit's `control(1)` of the input (exactly equal, global phase included). The control qubit is the new last wire, index `total_qbits`.
 
-| # | File | Circuit (short name) | What it tests | Qubits | Gates in | Removed (step 1) | Blocks (step 2) | Uncontrolled out | Controlled out | Expected output |
-|---|------|---------|---------------|-------:|---------:|-----------------:|----------------:|-----------------:|---------------:|-----------------|
-| 1 | `payloads/01_self_inverse.json` | Self-inverse gate cancellation (*Same gate twice*) | Same gate twice: `h h`, `z z`, `cx cx` cancel | 3 | 7 | 6 | 0 | 0 | 1 | `cx[3,1]` |
-| 2 | `payloads/02_conjugate_pair.json` | Conjugate-pair cancellation (*Gate and its inverse*) | Gate and its inverse: `t tdg`, `s sdg` cancel | 3 | 5 | 4 | 0 | 0 | 1 | `cx[3,1]` |
-| 3 | `payloads/03_rotation_phase.json` | Rotation / phase merging (*Two rotations*) | three `p` sum to 2π (removed); four `rx` merge into one `rx(−π/2)` | 3 | 8 | 6 | 0 | 0 | 2 | `cx[3,1] crx[3,2]` |
-| 4 | `payloads/04_compute_act_uncompute.json` | Compute–action–uncompute (*Mirror order*) | Mirror order U · A · U†; only the 4 CNOTs are controlled | 4 | 20 | 0 | 2 | 16 | 4 | 4 × `ccx`, 16 gates copied |
-| 5 | `payloads/05_reordered_inverse.json` | Reordered-inverse block (*Different order*) | U† has the right gates in another order | 4 | 22 | 2 | 3 | 14 | 6 | 4 × `ccx`, 2 × `cz` |
-| 6 | `payloads/06_commuting_blocks.json` | Block detection (*Gates in between*) | `s` on q2 moves past two gates to reach the action | 4 | 21 | 4 | 1 | 6 | 11 | 11 controlled gates |
-| 7 | `payloads/07_nested_blocks.json` | Nested compute/uncompute (*Blocks inside blocks*) | Inner block found in round 1, outer block in round 2 | 3 | 7 | 0 | 2 | 6¹ | 3 | `ccz`, 2 × `ccx` |
-| 8 | `payloads/08_controlled_synthesis.json` | Controlled-gate synthesis (*No block*) | No block: every gate type gets its controlled version | 4 | 17 | 0 | 0 | 0 | 17 | every gate controlled |
-
-“Uncontrolled out” counts output gates without the control wire. For every case except #7 this equals the gates of U and U†.
-¹ #7: 4 gates are in U and U† (h, x, x, h). The other 2 (`sdg[1]`, `s[1]`) come from writing controlled `cy` (`ccy`, which has no Qiskit name) as `sdg · ccx · s` on the target.
-
-These eight payloads are separate from the eight scripted benchmark circuits in `test/` above: the scripts measure cost at several sizes, the payloads are for quick live checks of each optimiser feature.
-
-Live test with the server running (`./run.sh`):
-
-```bash
-# text output (optimised, controlled gate list)
-curl -X POST http://127.0.0.1:8000/api/optmize \
-  -H "Content-Type: application/json" \
-  -d @payloads/01_self_inverse.json
-
-# image of the optimised circuit
-curl -X POST http://127.0.0.1:8000/api/optmize/image \
-  -H "Content-Type: application/json" \
-  -d @payloads/01_self_inverse.json --output self_inverse.png
-
-# all eight: input image, optimised image and gate list
-mkdir -p out
-for f in payloads/*.json; do
-  n=$(basename "$f" .json)
-  curl -s -X POST http://127.0.0.1:8000/api/draw-circuit/ -H "Content-Type: application/json" -d @"$f" -o "out/${n}_input.png"
-  curl -s -X POST http://127.0.0.1:8000/api/optmize/image -H "Content-Type: application/json" -d @"$f" -o "out/${n}_result.png"
-  echo "== $n"; curl -s -X POST http://127.0.0.1:8000/api/optmize -H "Content-Type: application/json" -d @"$f"; echo
-done
-```
-
-Payloads (click to expand; same content as the files):
+Click a payload to expand it. Each JSON block is the same as its file and can be copied straight into a request body.
 
 <details>
-<summary>1. Self-inverse gate cancellation — <code>payloads/01_self_inverse.json</code></summary>
+<summary>1. Self-inverse gate cancellation (<i>Same gate twice</i>) — <code>payloads/01_self_inverse.json</code></summary>
+
+- **Tests:** Same gate twice: `h h`, `z z`, `cx cx` cancel
+- **Qubits:** 3 · **Gates in:** 7 · **Removed (step 1):** 6 · **Blocks (step 2):** 0
+- **Uncontrolled out:** 0 · **Controlled out:** 1
+- **Expected output:** `cx[3,1]`
 
 ```json
 {
@@ -200,7 +166,12 @@ Payloads (click to expand; same content as the files):
 </details>
 
 <details>
-<summary>2. Conjugate-pair cancellation — <code>payloads/02_conjugate_pair.json</code></summary>
+<summary>2. Conjugate-pair cancellation (<i>Gate and its inverse</i>) — <code>payloads/02_conjugate_pair.json</code></summary>
+
+- **Tests:** Gate and its inverse: `t tdg`, `s sdg` cancel
+- **Qubits:** 3 · **Gates in:** 5 · **Removed (step 1):** 4 · **Blocks (step 2):** 0
+- **Uncontrolled out:** 0 · **Controlled out:** 1
+- **Expected output:** `cx[3,1]`
 
 ```json
 {
@@ -218,7 +189,12 @@ Payloads (click to expand; same content as the files):
 </details>
 
 <details>
-<summary>3. Rotation / phase merging — <code>payloads/03_rotation_phase.json</code></summary>
+<summary>3. Rotation / phase merging (<i>Two rotations</i>) — <code>payloads/03_rotation_phase.json</code></summary>
+
+- **Tests:** three `p` sum to 2π (removed); four `rx` merge into one `rx(−π/2)`
+- **Qubits:** 3 · **Gates in:** 8 · **Removed (step 1):** 6 · **Blocks (step 2):** 0
+- **Uncontrolled out:** 0 · **Controlled out:** 2
+- **Expected output:** `cx[3,1] crx[3,2]`
 
 ```json
 {
@@ -239,7 +215,12 @@ Payloads (click to expand; same content as the files):
 </details>
 
 <details>
-<summary>4. Compute–action–uncompute — <code>payloads/04_compute_act_uncompute.json</code></summary>
+<summary>4. Compute–action–uncompute (<i>Mirror order</i>) — <code>payloads/04_compute_act_uncompute.json</code></summary>
+
+- **Tests:** Mirror order U · A · U†; only the 4 CNOTs are controlled
+- **Qubits:** 4 · **Gates in:** 20 · **Removed (step 1):** 0 · **Blocks (step 2):** 2
+- **Uncontrolled out:** 16 · **Controlled out:** 4
+- **Expected output:** 4 × `ccx`, 16 gates copied
 
 ```json
 {
@@ -272,7 +253,12 @@ Payloads (click to expand; same content as the files):
 </details>
 
 <details>
-<summary>5. Reordered-inverse block — <code>payloads/05_reordered_inverse.json</code></summary>
+<summary>5. Reordered-inverse block (<i>Different order</i>) — <code>payloads/05_reordered_inverse.json</code></summary>
+
+- **Tests:** U† has the right gates in another order
+- **Qubits:** 4 · **Gates in:** 22 · **Removed (step 1):** 2 · **Blocks (step 2):** 3
+- **Uncontrolled out:** 14 · **Controlled out:** 6
+- **Expected output:** 4 × `ccx`, 2 × `cz`
 
 ```json
 {
@@ -307,7 +293,12 @@ Payloads (click to expand; same content as the files):
 </details>
 
 <details>
-<summary>6. Block detection (gates in between) — <code>payloads/06_commuting_blocks.json</code></summary>
+<summary>6. Block detection (<i>Gates in between</i>) — <code>payloads/06_commuting_blocks.json</code></summary>
+
+- **Tests:** `s` on q2 moves past two gates to reach the action
+- **Qubits:** 4 · **Gates in:** 21 · **Removed (step 1):** 4 · **Blocks (step 2):** 1
+- **Uncontrolled out:** 6 · **Controlled out:** 11
+- **Expected output:** 11 controlled gates
 
 ```json
 {
@@ -341,7 +332,12 @@ Payloads (click to expand; same content as the files):
 </details>
 
 <details>
-<summary>7. Nested compute/uncompute — <code>payloads/07_nested_blocks.json</code></summary>
+<summary>7. Nested compute/uncompute (<i>Blocks inside blocks</i>) — <code>payloads/07_nested_blocks.json</code></summary>
+
+- **Tests:** Inner block found in round 1, outer block in round 2
+- **Qubits:** 3 · **Gates in:** 7 · **Removed (step 1):** 0 · **Blocks (step 2):** 2
+- **Uncontrolled out:** 6¹ · **Controlled out:** 3
+- **Expected output:** `ccz`, 2 × `ccx`
 
 ```json
 {
@@ -361,7 +357,12 @@ Payloads (click to expand; same content as the files):
 </details>
 
 <details>
-<summary>8. Controlled-gate synthesis — <code>payloads/08_controlled_synthesis.json</code></summary>
+<summary>8. Controlled-gate synthesis (<i>No block</i>) — <code>payloads/08_controlled_synthesis.json</code></summary>
+
+- **Tests:** No block: every gate type gets its controlled version
+- **Qubits:** 4 · **Gates in:** 17 · **Removed (step 1):** 0 · **Blocks (step 2):** 0
+- **Uncontrolled out:** 0 · **Controlled out:** 17
+- **Expected output:** every gate controlled
 
 ```json
 {
@@ -389,6 +390,34 @@ Payloads (click to expand; same content as the files):
 ```
 
 </details>
+
+“Uncontrolled out” counts output gates without the control wire. For every case except #7 this equals the gates of U and U†.
+¹ #7: 4 gates are in U and U† (h, x, x, h). The other 2 (`sdg[1]`, `s[1]`) come from writing controlled `cy` (`ccy`, which has no Qiskit name) as `sdg · ccx · s` on the target.
+
+These eight payloads are separate from the eight scripted benchmark circuits in `test/` above: the scripts measure cost at several sizes, the payloads are for quick live checks of each optimiser feature.
+
+Live test with the server running (`./run.sh`):
+
+```bash
+# text output (optimised, controlled gate list)
+curl -X POST http://127.0.0.1:8000/api/optmize \
+  -H "Content-Type: application/json" \
+  -d @payloads/01_self_inverse.json
+
+# image of the optimised circuit
+curl -X POST http://127.0.0.1:8000/api/optmize/image \
+  -H "Content-Type: application/json" \
+  -d @payloads/01_self_inverse.json --output self_inverse.png
+
+# all eight: input image, optimised image and gate list
+mkdir -p out
+for f in payloads/*.json; do
+  n=$(basename "$f" .json)
+  curl -s -X POST http://127.0.0.1:8000/api/draw-circuit/ -H "Content-Type: application/json" -d @"$f" -o "out/${n}_input.png"
+  curl -s -X POST http://127.0.0.1:8000/api/optmize/image -H "Content-Type: application/json" -d @"$f" -o "out/${n}_result.png"
+  echo "== $n"; curl -s -X POST http://127.0.0.1:8000/api/optmize -H "Content-Type: application/json" -d @"$f"; echo
+done
+```
 
 ### Benchmark flags
 
