@@ -15,3 +15,11 @@ data.py
 RobbinrimalGithubKey
 diirtyfile.txt
 test.py 
+# Logs and stray scripts
+*.log
+test/test1.py
+test/test_vbe_adder_benchmark .py
+.DS_Store
+
+# Local run logs
+results/logs/

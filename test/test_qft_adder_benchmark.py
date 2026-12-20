@@ -1,18 +1,21 @@
 """Draper QFT adder benchmark for the project's actual Optmize implementation.
 
-Run from the backend directory (the directory containing quantum_api_project/)
-using the project's Python environment. If the file is in test/, run:
+Run from the backend directory with the project's Python environment
+(or directly in VS Code; the backend package is located automatically):
 
-    PYTHONPATH=. python test/test_qft_adder_benchmark.py --bits 2 3 4
+    venv/bin/python test/test_qft_adder_benchmark.py --extra-qiskit
+    venv/bin/python test/test_qft_adder_benchmark.py --bits 2 3 4 --repeats 5
 
-If the file is directly in the backend directory, run:
+--extra-qiskit adds Qiskit pre-optimisation and conjugate reduction
+(7 methods x 2 levels per size, as used in the report). ./run_benchmarks.sh
+always passes it. Use --csv PATH to write somewhere else.
 
-    python test_qft_adder_benchmark.py --bits 2 3 4
+Output:
+    results/benchmarks/qft_adder/qft_adder_benchmark.csv
 
-The default run writes qft_adder_benchmark.csv. All circuits have the same logical
-wire order, with the additional control on the last wire. No helper qubits
-are allocated during output compilation. Equivalence is verified numerically,
-including global phase.
+All circuits have the same logical wire order, with the additional control
+on the last wire. No helper qubits are allocated during output compilation.
+Equivalence is verified numerically, including global phase.
 """
 import sys
 from pathlib import Path
@@ -275,11 +278,14 @@ def benchmark(bits, repeats, extra_qiskit):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bits", type=int, nargs="+", default=[2, 3, 4])
-    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--bits", type=int, nargs="+", default=[2, 3, 4],
+                        help="Adder width in bits, 1-4 (full-matrix checks).")
+    parser.add_argument("--repeats", type=int, default=5,
+                        help="Timed builds per method; the median is reported (default 5).")
     parser.add_argument("--extra-qiskit", action="store_true",
-                        help="Also test Qiskit pre-optimisation and conjugate reduction.")
-    parser.add_argument("--csv", type=Path, default=Path("qft_adder_benchmark.csv"))
+                        help="Also run Qiskit_optimiser and Qiskit_reduction (7 methods x 2 levels = 14 checks per size, as in the report).")
+    parser.add_argument("--csv", type=Path, default=Path(__file__).resolve().parents[1] / "results" / "benchmarks" / "qft_adder" / "qft_adder_benchmark.csv",
+                        help="Output CSV (default results/benchmarks/qft_adder/qft_adder_benchmark.csv).")
     args = parser.parse_args()
 
     if any(n < 1 or n > 4 for n in args.bits):
