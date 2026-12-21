@@ -392,7 +392,6 @@ Click a payload to expand it. Each JSON block is the same as its file and can be
 </details>
 
 “Uncontrolled out” counts output gates without the control wire. For every case except #7 this equals the gates of U and U†.
-
 ¹ #7: 4 gates are in U and U† (h, x, x, h). The other 2 (`sdg[1]`, `s[1]`) come from writing controlled `cy` (`ccy`, which has no Qiskit name) as `sdg · ccx · s` on the target.
 
 These eight payloads are separate from the eight scripted benchmark circuits in `test/` above: the scripts measure cost at several sizes, the payloads are for quick live checks of each optimiser feature.
