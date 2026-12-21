@@ -418,7 +418,6 @@ for f in payloads/*.json; do
   echo "== $n"; curl -s -X POST http://127.0.0.1:8000/api/optmize -H "Content-Type: application/json" -d @"$f"; echo
 done
 ```
-
 #### Live compose payload
 
 `payloads/compose/` holds payloads for `/api/compose` (see [Compose payload](#compose-payload)). They are kept out of `payloads/*.json` so the loop above does not post them to `/api/optmize`. `/api/compose` returns a PNG only.
