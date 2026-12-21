@@ -392,6 +392,7 @@ Click a payload to expand it. Each JSON block is the same as its file and can be
 </details>
 
 “Uncontrolled out” counts output gates without the control wire. For every case except #7 this equals the gates of U and U†.
+
 ¹ #7: 4 gates are in U and U† (h, x, x, h). The other 2 (`sdg[1]`, `s[1]`) come from writing controlled `cy` (`ccy`, which has no Qiskit name) as `sdg · ccx · s` on the target.
 
 These eight payloads are separate from the eight scripted benchmark circuits in `test/` above: the scripts measure cost at several sizes, the payloads are for quick live checks of each optimiser feature.
@@ -418,6 +419,139 @@ for f in payloads/*.json; do
   echo "== $n"; curl -s -X POST http://127.0.0.1:8000/api/optmize -H "Content-Type: application/json" -d @"$f"; echo
 done
 ```
+
+#### Live compose payload
+
+`payloads/compose/` holds payloads for `/api/compose` (see [Compose payload](#compose-payload)). They are kept out of `payloads/*.json` so the loop above does not post them to `/api/optmize`. `/api/compose` returns a PNG only.
+
+<details>
+<summary>9. Two optimised parts on shared wires — <code>payloads/compose/01_two_parts.json</code></summary>
+
+- **Tests:** two parts, each optimised and controlled, then joined on one 10-wire circuit. Wires 0 and 1 are shared, so part 2 acts on them after part 1.
+- **Part 1:** 6 qubits on wires 0–5, control on wire 6 · **Gates in:** 30 · **Removed (step 1):** 19 · **Blocks (step 2):** 1 (`t[1] … tdg[1]` left uncontrolled) · **Gates out:** 11, 9 controlled
+- **Part 2:** 4 qubits on wires 0, 1, 7, 8, control on wire 9 · **Gates in:** 30 · **Removed (step 1):** 23 · **Blocks (step 2):** 0 · **Gates out:** 7, all controlled
+- **Expected output (part wires):** part 1 `crz[6,0] crx[6,4] t[1] ccx[6,1,3] mcx[6,0,5,3] cs[6,2] ccx[6,3,4] cx[6,3] crz[6,5] mcx[6,0,4,1] tdg[1]`; part 2 `cp[4,1] mcx[4,0,1,3] mcx[4,1,3,0] cry[4,2] cp[4,1] cz[4,3] ch[4,3]`
+- **Check:** the composed 18-gate circuit equals each part's Qiskit `control(1)` placed on the same wires (exact, global phase included); see [Verifying the payloads](#verifying-the-payloads)
+
+```json
+{
+  "total_qbits": 10,
+  "optimize": true,
+  "parts": [
+    {
+      "total_qbits": 6,
+      "qubit_map": [0, 1, 2, 3, 4, 5, 6],
+      "gates": [
+        {"gate_name": "rz", "qbits_index": [0], "params": [-1.661]},
+        {"gate_name": "rz", "qbits_index": [0], "params": [1.419]},
+        {"gate_name": "rx", "qbits_index": [4], "params": [-0.468]},
+        {"gate_name": "rx", "qbits_index": [4], "params": [-2.821]},
+        {"gate_name": "rx", "qbits_index": [4], "params": [-1.688]},
+        {"gate_name": "rx", "qbits_index": [4], "params": [0.032]},
+        {"gate_name": "t", "qbits_index": [1]},
+        {"gate_name": "y", "qbits_index": [4]},
+        {"gate_name": "y", "qbits_index": [4]},
+        {"gate_name": "cx", "qbits_index": [1, 3]},
+        {"gate_name": "x", "qbits_index": [1]},
+        {"gate_name": "x", "qbits_index": [1]},
+        {"gate_name": "ccx", "qbits_index": [0, 5, 3]},
+        {"gate_name": "s", "qbits_index": [2]},
+        {"gate_name": "cx", "qbits_index": [3, 4]},
+        {"gate_name": "x", "qbits_index": [3]},
+        {"gate_name": "rz", "qbits_index": [5], "params": [-1.846]},
+        {"gate_name": "rz", "qbits_index": [5], "params": [-2.583]},
+        {"gate_name": "rz", "qbits_index": [5], "params": [0.968]},
+        {"gate_name": "rz", "qbits_index": [5], "params": [1.638]},
+        {"gate_name": "ccx", "qbits_index": [0, 3, 2]},
+        {"gate_name": "ccx", "qbits_index": [0, 3, 2]},
+        {"gate_name": "tdg", "qbits_index": [2]},
+        {"gate_name": "t", "qbits_index": [2]},
+        {"gate_name": "y", "qbits_index": [1]},
+        {"gate_name": "z", "qbits_index": [1]},
+        {"gate_name": "z", "qbits_index": [1]},
+        {"gate_name": "y", "qbits_index": [1]},
+        {"gate_name": "ccx", "qbits_index": [0, 4, 1]},
+        {"gate_name": "tdg", "qbits_index": [1]}
+      ]
+    },
+    {
+      "total_qbits": 4,
+      "qubit_map": [0, 1, 7, 8, 9],
+      "gates": [
+        {"gate_name": "t", "qbits_index": [1]},
+        {"gate_name": "ccx", "qbits_index": [0, 1, 3]},
+        {"gate_name": "z", "qbits_index": [0]},
+        {"gate_name": "z", "qbits_index": [0]},
+        {"gate_name": "z", "qbits_index": [2]},
+        {"gate_name": "y", "qbits_index": [2]},
+        {"gate_name": "y", "qbits_index": [2]},
+        {"gate_name": "z", "qbits_index": [2]},
+        {"gate_name": "ccx", "qbits_index": [1, 3, 0]},
+        {"gate_name": "ry", "qbits_index": [2], "params": [-2.621]},
+        {"gate_name": "ry", "qbits_index": [2], "params": [1.943]},
+        {"gate_name": "ry", "qbits_index": [2], "params": [2.456]},
+        {"gate_name": "ry", "qbits_index": [2], "params": [-1.187]},
+        {"gate_name": "h", "qbits_index": [1]},
+        {"gate_name": "z", "qbits_index": [1]},
+        {"gate_name": "z", "qbits_index": [1]},
+        {"gate_name": "h", "qbits_index": [1]},
+        {"gate_name": "h", "qbits_index": [3]},
+        {"gate_name": "h", "qbits_index": [3]},
+        {"gate_name": "t", "qbits_index": [1]},
+        {"gate_name": "tdg", "qbits_index": [3]},
+        {"gate_name": "t", "qbits_index": [3]},
+        {"gate_name": "cx", "qbits_index": [3, 2]},
+        {"gate_name": "cx", "qbits_index": [3, 2]},
+        {"gate_name": "h", "qbits_index": [2]},
+        {"gate_name": "y", "qbits_index": [2]},
+        {"gate_name": "y", "qbits_index": [2]},
+        {"gate_name": "h", "qbits_index": [2]},
+        {"gate_name": "z", "qbits_index": [3]},
+        {"gate_name": "h", "qbits_index": [3]}
+      ]
+    }
+  ]
+}
+```
+
+</details>
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/compose \
+  -H "Content-Type: application/json" \
+  -d @payloads/compose/01_two_parts.json --output compose_two_parts.png
+```
+
+**Composed output** (18 gates on 10 wires; part 2's local wires 0, 1, 2, 3, 4 become 0, 1, 7, 8, 9):
+
+- Part 1 (control wire 6): `crz[6,0] crx[6,4] t[1] ccx[6,1,3] mcx[6,0,5,3] cs[6,2] ccx[6,3,4] cx[6,3] crz[6,5] mcx[6,0,4,1] tdg[1]`
+- Part 2 (control wire 9): `cp[9,1] mcx[9,0,1,8] mcx[9,1,8,0] cry[9,7] cp[9,1] cz[9,8] ch[9,8]`
+
+![Composed circuit from payloads/compose/01_two_parts.json](results/payload_live/compose_01_two_parts.png)
+
+#### Verifying the payloads
+
+One script checks every payload end to end (Django test client, no server needed):
+
+```bash
+python3 results/payload_live/verify_all.py
+```
+
+For each payload it posts the JSON to the API and compares the returned circuit with Qiskit's `control(1)` of the input (exact unitary, global phase included). For `/api/compose`, which returns only a PNG, it captures the composed circuit inside the endpoint just before drawing. It also checks the expected-output lists in this README. It ends with `ALL VERIFIED` when everything matches.
+
+| Payload | HTTP | Gates out | Controlled | Output exact | README list |
+|---|---|---|---|---|---|
+| 1. `01_self_inverse` | 200 | 1 | 1 | yes | matches |
+| 2. `02_conjugate_pair` | 200 | 1 | 1 | yes | matches |
+| 3. `03_rotation_phase` | 200 | 2 | 2 | yes | matches |
+| 4. `04_compute_act_uncompute` | 200 | 20 | 4 | yes | counts match |
+| 5. `05_reordered_inverse` | 200 | 20 | 6 | yes | counts match |
+| 6. `06_commuting_blocks` | 200 | 17 | 11 | yes | counts match |
+| 7. `07_nested_blocks` | 200 | 9 | 3 | yes | counts match |
+| 8. `08_controlled_synthesis` | 200 | 17 | 17 | yes | counts match |
+| 9. `compose/01_two_parts` | 200 | 18 | 16 | yes | matches |
+
+`results/payload_live/` also holds the saved API responses and images (`<name>.json`, `<name>_input.png`, `<name>_result.png`), `verify.py` (checks saved `/api/optmize` responses: `python3 results/payload_live/verify.py results/payload_live`) and `verify_compose.py` (checks each compose part on its own).
 
 ### Benchmark flags
 
@@ -473,6 +607,7 @@ results/
 │   ├── <name>_benchmark.csv                  one row per size, method and level
 │   └── <name>_benchmark_interpretation.*     written summary (see table)
 ├── analysis/                                 structure.csv, gate_cost.csv, scaling.csv
+├── payload_live/                             live payload responses, images and verify scripts
 └── logs/                                     local run logs (git-ignored)
 ```
 
@@ -501,7 +636,7 @@ quantum_api_project/
 │   └── Q_Data_Serializer.py      Request serializers
 ├── settings.py, urls.py
 test/                             Benchmark scripts (+ qv_inputs/ fixed QV circuits)
-payloads/                         JSON payloads for live benchmark testing (eight circuits)
+payloads/                         JSON payloads for live benchmark testing (eight circuits; compose/ for /api/compose)
 analysis/                         Result analysis scripts
 results/                          Benchmark and analysis outputs
 instructions.py                   Gate rule tables (inverse map, rotation gates)
