@@ -17,9 +17,9 @@ Outputs (in results/analysis/):
   structure.csv  one row per circuit and size
   gate_cost.csv  one row per gate type
 
-Note: the quantum volume input is not reproducible between runs (Qiskit's
-synthesis of the random two-qubit blocks varies), so its row describes a
-circuit of the same kind, not the exact circuit of the benchmark run.
+Note: the quantum volume inputs are loaded from the fixed QPY files in
+test/qv_inputs/ (as the benchmark does), so its rows describe exactly the
+circuits of the benchmark run.
 """
 
 import csv
@@ -45,7 +45,7 @@ from quantum_api_project.logic.logic_optmize import Optmize  # noqa: E402
 # key, script, input builder, sizes passed to the builder
 CIRCUITS = [
     ("cdkm", "test_cdkm_benchmark.py", "cdkm_input", [1, 2, 3]),
-    ("vbe", "test_vbe_adder_benchmark .py", "vbe_input", [1, 2, 3]),
+    ("vbe", "test_vbe_adder_benchmark.py", "vbe_input", [1, 2, 3]),
     ("qftadd", "test_qft_adder_benchmark.py", "qft_adder_input", [2, 3, 4]),
     ("qft", "test_qft_benchmark.py", "qft_input", [4, 6, 8]),
     ("mcx", "test_mcx_benchmark.py", "mcx_input", [3, 4, 5]),

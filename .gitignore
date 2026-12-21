@@ -23,3 +23,17 @@ test/test_vbe_adder_benchmark .py
 
 # Local run logs
 results/logs/
+
+# Report drafts: never commit
+*.pdf
+Quantum_project_final*
+
+# Local notes and audits (not for the repo): every root .md except README
+/*.md
+!/README.md
+
+# Editor, R and sandbox leftovers
+.Rhistory
+.Rproj.user/
+sandbox/
+scratch/

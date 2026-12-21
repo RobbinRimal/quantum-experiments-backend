@@ -14,6 +14,44 @@ Instead of controlling every gate, it:
 
 The control qubit is added on wire index `total_qbits`.
 
+## How it works: examples
+
+Each pair shows a circuit before and after `/api/optmize/image`. The control is
+the new last wire. Gates in a compute block `U` and its uncompute `U†` stay
+uncontrolled. Only the action in between gets the control.
+
+<table>
+<tr><th>Pattern</th><th>Input</th><th>Optimised and controlled</th></tr>
+<tr>
+<td><b>Compute–action–uncompute</b><br>U = <code>x h s t</code>, action = two <code>cx</code>, then U†. Only the two <code>cx</code> are controlled (they become <code>ccx</code> on wire 4).</td>
+<td><img src="docs/images/example_compute_action_uncompute.png" width="300"></td>
+<td><img src="docs/images/example_compute_action_uncompute_result.png" width="340"></td>
+</tr>
+<tr>
+<td><b>Reordered inverse</b><br><code>s z · h · sdg z</code>: the uncompute is in a different order, but <code>s</code> and <code>z</code> commute, so it is still U†. Only <code>h</code> is controlled.</td>
+<td><img src="docs/images/example_reordered_inverse.png" width="280"></td>
+<td><img src="docs/images/example_reordered_inverse_result.png" width="300"></td>
+</tr>
+<tr>
+<td><b>Block detection</b><br><code>s · z t h x · sdg</code>: <code>s … sdg</code> is the block. The four gates in between are controlled (<code>t</code> becomes <code>cp(π/4)</code>).</td>
+<td><img src="docs/images/example_block_detection.png" width="300"></td>
+<td><img src="docs/images/example_block_detection_result.png" width="340"></td>
+</tr>
+<tr>
+<td><b>Nested blocks</b><br>An inner block (<code>cx h … h cx</code>) inside an outer one (<code>h … h</code>). Only the three action gates are controlled.</td>
+<td><img src="docs/images/example_nested_blocks.png" width="340"></td>
+<td><img src="docs/images/example_nested_blocks_result.png" width="360"></td>
+</tr>
+</table>
+
+**Why rotations and phases merge differently.** The simplify step removes a run of
+phase gates (`p`) whose angles sum to a multiple of 2π, but a run of
+`rx`/`ry`/`rz` only when the sum is a multiple of 4π (`ROTATION_PERIOD` in
+`logic_optmize.py`). `P(2π) = I`, while `Rx(2π) = −I`: a global phase that
+becomes a *relative* phase once the gate is controlled, so it cannot be dropped.
+
+<img src="docs/images/phase_vs_rotation_periodicity.png" width="560" alt="Diagonal entry of P(θ) and Rx(θ): P returns to I at 2π, Rx only at 4π">
+
 ## Requirements
 
 - Python 3.14
@@ -110,6 +148,24 @@ equivalence (including global phase) and records CNOT count, depth and time.
 | `heisenberg`     | `test_heisenberg_benchmark.py`     | Heisenberg chain Trotter step | `--qubits 4 6 8` | `.txt` |
 | `quantum_volume` | `test_quantum_volume_benchmark.py` | Quantum volume (fixed inputs in `test/qv_inputs/`) | `--qubits 4 6 8` | `.csv` |
 
+Two example circuits, before and after the optimiser (control on the last wire).
+The CDKM one is the benchmark input at 3 bits; the Grover one is a textbook
+variant, not the exact benchmark input (see its note):
+
+<table>
+<tr><th>Circuit</th><th>Input</th><th>Optimised and controlled</th></tr>
+<tr>
+<td><b>CDKM adder</b>, 3 bits (8 qubits, 19 gates). Only 7 gates get the control; the compute–uncompute pairs of the ripple-carry ladder stay uncontrolled. At level 3 this is 84 CNOTs instead of 162 for Control-all (<code>results/benchmarks/cdkm/</code>).</td>
+<td><img src="docs/images/benchmark_cdkm_8q.png" width="420"></td>
+<td><img src="docs/images/benchmark_cdkm_8q_result.png" width="420"></td>
+</tr>
+<tr>
+<td><b>Grover iteration</b>, 3 qubits, textbook form: an initial <code>h</code> layer, oracle marking <code>111</code>, then the diffuser (21 gates). Two <code>h h</code> pairs on wire 2 cancel (21 → 17 gates), the <code>h</code>/<code>x</code> layers around the Toffolis form compute–uncompute blocks, and only 5 of the 17 gates get the control. The benchmark's own 3-qubit input (<code>test_grover_iterate_benchmark.py</code>) differs: no initial <code>h</code> layer, marked state <code>101</code>, 20 gates, of which 18 remain and 4 get the control.</td>
+<td><img src="docs/images/benchmark_grover_3q.png" width="420"></td>
+<td><img src="docs/images/benchmark_grover_3q_result.png" width="420"></td>
+</tr>
+</table>
+
 Run them:
 
 ```bash
@@ -117,7 +173,8 @@ Run them:
 ./run_benchmarks.sh cdkm mcx      # selected benchmarks only (names from the table)
 ./run_benchmarks.sh --analysis    # analysis scripts only
 ./run_benchmarks.sh --print-flags # show the exact command used per benchmark
-python run_all.py                 # all benchmarks, no analysis
+./run_benchmarks.sh --help        # usage and benchmark names
+venv/bin/python run_all.py        # all benchmarks, no analysis
 ```
 
 **Reproducibility.** Both runners use the exact flags that produced the committed
@@ -127,6 +184,14 @@ flag from the table, i.e. 7 methods × 2 optimisation levels (14 equivalence che
 per size). A rerun gives the same rows, CNOT counts, depths and equivalence
 results; only `median_build_ms` changes (wall-clock timing). If you change a flag,
 change it in `report_flags` and commit the regenerated `results/` with it.
+
+**Run time.** A full `./run_benchmarks.sh` takes about 15 minutes on a laptop
+(Python 3.14, Qiskit 2.5.2). Most of it is `vbe_adder` (about 8 minutes): at 3 bits
+the controlled circuit has 11 qubits, and each of its 14 equivalence checks builds
+the full 2048 × 2048 unitary. The other benchmarks take under about a minute each,
+the analysis scripts about 20 seconds. Progress is printed as it runs, also when
+the output is piped, e.g.
+`mkdir -p results/logs && ./run_benchmarks.sh | tee results/logs/run.log`.
 
 A single script can also be run on its own:
 
@@ -147,6 +212,11 @@ Click a payload to expand it. Each JSON block is the same as its file and can be
 - **Qubits:** 3 · **Gates in:** 7 · **Removed (step 1):** 6 · **Blocks (step 2):** 0
 - **Uncontrolled out:** 0 · **Controlled out:** 1
 - **Expected output:** `cx[3,1]`
+
+<table><tr><th>Input</th><th>Output (control on the last wire)</th></tr><tr>
+<td><img src="results/payload_live/01_self_inverse_input.png" width="380"></td>
+<td><img src="results/payload_live/01_self_inverse_result.png" width="420"></td>
+</tr></table>
 
 ```json
 {
@@ -173,6 +243,11 @@ Click a payload to expand it. Each JSON block is the same as its file and can be
 - **Uncontrolled out:** 0 · **Controlled out:** 1
 - **Expected output:** `cx[3,1]`
 
+<table><tr><th>Input</th><th>Output (control on the last wire)</th></tr><tr>
+<td><img src="results/payload_live/02_conjugate_pair_input.png" width="380"></td>
+<td><img src="results/payload_live/02_conjugate_pair_result.png" width="420"></td>
+</tr></table>
+
 ```json
 {
   "total_qbits": 3,
@@ -195,6 +270,11 @@ Click a payload to expand it. Each JSON block is the same as its file and can be
 - **Qubits:** 3 · **Gates in:** 8 · **Removed (step 1):** 6 · **Blocks (step 2):** 0
 - **Uncontrolled out:** 0 · **Controlled out:** 2
 - **Expected output:** `cx[3,1] crx[3,2]`
+
+<table><tr><th>Input</th><th>Output (control on the last wire)</th></tr><tr>
+<td><img src="results/payload_live/03_rotation_phase_input.png" width="380"></td>
+<td><img src="results/payload_live/03_rotation_phase_result.png" width="420"></td>
+</tr></table>
 
 ```json
 {
@@ -221,6 +301,11 @@ Click a payload to expand it. Each JSON block is the same as its file and can be
 - **Qubits:** 4 · **Gates in:** 20 · **Removed (step 1):** 0 · **Blocks (step 2):** 2
 - **Uncontrolled out:** 16 · **Controlled out:** 4
 - **Expected output:** 4 × `ccx`, 16 gates copied
+
+<table><tr><th>Input</th><th>Output (control on the last wire)</th></tr><tr>
+<td><img src="results/payload_live/04_compute_act_uncompute_input.png" width="380"></td>
+<td><img src="results/payload_live/04_compute_act_uncompute_result.png" width="420"></td>
+</tr></table>
 
 ```json
 {
@@ -259,6 +344,11 @@ Click a payload to expand it. Each JSON block is the same as its file and can be
 - **Qubits:** 4 · **Gates in:** 22 · **Removed (step 1):** 2 · **Blocks (step 2):** 3
 - **Uncontrolled out:** 14 · **Controlled out:** 6
 - **Expected output:** 4 × `ccx`, 2 × `cz`
+
+<table><tr><th>Input</th><th>Output (control on the last wire)</th></tr><tr>
+<td><img src="results/payload_live/05_reordered_inverse_input.png" width="380"></td>
+<td><img src="results/payload_live/05_reordered_inverse_result.png" width="420"></td>
+</tr></table>
 
 ```json
 {
@@ -300,6 +390,11 @@ Click a payload to expand it. Each JSON block is the same as its file and can be
 - **Uncontrolled out:** 6 · **Controlled out:** 11
 - **Expected output:** 11 controlled gates
 
+<table><tr><th>Input</th><th>Output (control on the last wire)</th></tr><tr>
+<td><img src="results/payload_live/06_commuting_blocks_input.png" width="380"></td>
+<td><img src="results/payload_live/06_commuting_blocks_result.png" width="420"></td>
+</tr></table>
+
 ```json
 {
   "total_qbits": 4,
@@ -339,6 +434,11 @@ Click a payload to expand it. Each JSON block is the same as its file and can be
 - **Uncontrolled out:** 6¹ · **Controlled out:** 3
 - **Expected output:** `ccz`, 2 × `ccx`
 
+<table><tr><th>Input</th><th>Output (control on the last wire)</th></tr><tr>
+<td><img src="results/payload_live/07_nested_blocks_input.png" width="380"></td>
+<td><img src="results/payload_live/07_nested_blocks_result.png" width="420"></td>
+</tr></table>
+
 ```json
 {
   "total_qbits": 3,
@@ -363,6 +463,11 @@ Click a payload to expand it. Each JSON block is the same as its file and can be
 - **Qubits:** 4 · **Gates in:** 17 · **Removed (step 1):** 0 · **Blocks (step 2):** 0
 - **Uncontrolled out:** 0 · **Controlled out:** 17
 - **Expected output:** every gate controlled
+
+<table><tr><th>Input</th><th>Output (control on the last wire)</th></tr><tr>
+<td><img src="results/payload_live/08_controlled_synthesis_input.png" width="380"></td>
+<td><img src="results/payload_live/08_controlled_synthesis_result.png" width="420"></td>
+</tr></table>
 
 ```json
 {
@@ -532,10 +637,10 @@ curl -X POST http://127.0.0.1:8000/api/compose \
 One script checks every payload end to end (Django test client, no server needed):
 
 ```bash
-python3 results/payload_live/verify_all.py
+python3 scripts/verify/verify_all.py
 ```
 
-For each payload it posts the JSON to the API and compares the returned circuit with Qiskit's `control(1)` of the input (exact unitary, global phase included). For `/api/compose`, which returns only a PNG, it captures the composed circuit inside the endpoint just before drawing. It also checks the expected-output lists in this README. It ends with `ALL VERIFIED` when everything matches.
+For each payload it posts the JSON to the API and compares the returned circuit with Qiskit's `control(1)` of the input (exact unitary, global phase included). For `/api/compose`, which returns only a PNG, it captures the composed circuit inside the endpoint just before drawing. It also checks the explicit expected-output lists in this README (payloads 1–3 and the compose payload). For payloads 4–8 the README gives counts instead of a list; the script prints `readme_list=n/a` for them, and the counts in the table below are its printed `out` and `ctrl` values. It ends with `ALL VERIFIED` when everything matches.
 
 | Payload | HTTP | Gates out | Controlled | Output exact | README list |
 |---|---|---|---|---|---|
@@ -549,7 +654,13 @@ For each payload it posts the JSON to the API and compares the returned circuit 
 | 8. `08_controlled_synthesis` | 200 | 17 | 17 | yes | counts match |
 | 9. `compose/01_two_parts` | 200 | 18 | 16 | yes | matches |
 
-`results/payload_live/` also holds the saved API responses and images (`<name>.json`, `<name>_input.png`, `<name>_result.png`), `verify.py` (checks saved `/api/optmize` responses: `python3 results/payload_live/verify.py results/payload_live`) and `verify_compose.py` (checks each compose part on its own).
+`results/payload_live/` holds the saved API responses and images (`<name>.json`, `<name>_input.png`, `<name>_result.png`). The check scripts are in `scripts/verify/`. They use only files in this repo and the Django test client, so they need no running server. Run them from the repo root:
+
+| Script | Checks | Command |
+|---|---|---|
+| `verify_all.py` | every payload end to end (above) | `python3 scripts/verify/verify_all.py` |
+| `verify.py` | the saved `/api/optmize` responses | `python3 scripts/verify/verify.py results/payload_live` |
+| `verify_compose.py` | each compose part on its own | `python3 scripts/verify/verify_compose.py` |
 
 ### Benchmark flags
 
@@ -590,8 +701,8 @@ Without `--extra-qiskit` the five methods are `B0` (control every gate),
 
 | Command | Arguments |
 |---------|-----------|
-| `./run_benchmarks.sh` | none → all benchmarks + analysis; `<name> …` → only those benchmarks; `--analysis` → analysis only; `--print-flags` → print pinned commands |
-| `python run_all.py` | none (all benchmarks, same pinned flags) |
+| `./run_benchmarks.sh` | none → all benchmarks + analysis; `<name> …` → only those benchmarks; `--analysis` → analysis only; `--print-flags` → print pinned commands; `--help` → usage. Unknown names stop the run before anything starts. Uses `venv/bin/python`, else `python3` |
+| `venv/bin/python run_all.py` | none (all benchmarks, same pinned flags; runs with the Python that starts it) |
 | `analysis/*.py` | none |
 
 ### Results
@@ -605,12 +716,15 @@ results/
 │   ├── <name>_benchmark.csv                  one row per size, method and level
 │   └── <name>_benchmark_interpretation.*     written summary (see table)
 ├── analysis/                                 structure.csv, gate_cost.csv, scaling.csv
-├── payload_live/                             live payload responses, images and verify scripts
+├── payload_live/                             live payload responses and images
 └── logs/                                     local run logs (git-ignored)
 ```
 
 Re-running a benchmark overwrites its CSV in place; use `git diff results/` to
 see what changed between runs.
+The report's timing tables come from the committed CSVs, so a rerun changes only
+`median_build_ms` there. Keep the committed files (`git checkout -- results/`) or
+write elsewhere with `--csv PATH` to keep the report and `results/` in step.
 
 ### Analysis
 
@@ -637,6 +751,8 @@ test/                             Benchmark scripts (+ qv_inputs/ fixed QV circu
 payloads/                         JSON payloads for live benchmark testing (eight circuits; compose/ for /api/compose)
 analysis/                         Result analysis scripts
 results/                          Benchmark and analysis outputs
+scripts/verify/                   Payload checks (verify_all, verify, verify_compose)
+docs/images/                      README figures (method examples, benchmark circuits, rotation period plot)
 instructions.py                   Gate rule tables (inverse map, rotation gates)
 setup_env.sh, run.sh              Environment setup / server start
 run_benchmarks.sh, run_all.py     Benchmark runners

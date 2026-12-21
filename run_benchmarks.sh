@@ -5,6 +5,7 @@
 #   ./run_benchmarks.sh cdkm mcx     only these benchmarks (no analysis)
 #   ./run_benchmarks.sh --analysis   only the analysis scripts
 #   ./run_benchmarks.sh --print-flags   show the exact command per benchmark
+#   ./run_benchmarks.sh --help          show this help
 #
 # Benchmark results go to results/benchmarks/<name>/, analysis CSVs to
 # results/analysis/.
@@ -35,6 +36,15 @@ report_flags() {
     esac
 }
 
+case "${1:-}" in
+    -h|--help)
+        sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+        echo
+        echo "Benchmark names: $ALL"
+        exit 0
+        ;;
+esac
+
 # ./run_benchmarks.sh --print-flags : show the command for each benchmark.
 if [ "${1:-}" = "--print-flags" ]; then
     for name in $ALL; do
@@ -56,34 +66,49 @@ fi
 RUN_ANALYSIS=1
 if [ "$#" -gt 0 ]; then
     if [ "$1" = "--analysis" ]; then
+        if [ "$#" -gt 1 ]; then
+            echo "--analysis takes no other arguments."
+            exit 2
+        fi
         ALL=""
     else
+        # Check every name before starting: a typo should not surface only
+        # after the earlier benchmarks have run.
+        for name in "$@"; do
+            if [ ! -f "test/test_${name}_benchmark.py" ]; then
+                echo "No such benchmark: $name"
+                echo "Choose from: $ALL"
+                exit 2
+            fi
+        done
         ALL="$*"
         RUN_ANALYSIS=0
     fi
 fi
 
+# Print progress as it happens, also when the output is piped to tee or a file.
+export PYTHONUNBUFFERED=1
+
 failed=()
 for name in $ALL; do
     script="test/test_${name}_benchmark.py"
-    if [ ! -f "$script" ]; then
-        echo "No such benchmark: $script"
-        failed+=("$name")
-        continue
-    fi
     echo
     echo "=== $name"
     flags="$COMMON_FLAGS $(report_flags "$name")"
     echo "flags: $flags"
+    start=$SECONDS
     # shellcheck disable=SC2086
     "$PY" "$script" $flags || failed+=("$name")
+    echo "($name took $((SECONDS - start)) s)"
 done
 
 if [ "$RUN_ANALYSIS" = 1 ]; then
     for script in analysis/structure_analysis.py analysis/scaling_timing.py; do
         echo
         echo "=== $script"
+        start=$SECONDS
         "$PY" "$script" || failed+=("$script")
+        echo "($script took $((SECONDS - start)) s)"
     done
 fi
 

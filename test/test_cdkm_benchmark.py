@@ -12,7 +12,6 @@ always passes it. Use --csv PATH to write somewhere else.
 
 Output:
     results/benchmarks/cdkm/cdkm_benchmark.csv
-    results/benchmarks/cdkm/cdkm_benchmark_interpretation.txt
 
 All circuits have the same logical wire order, with the additional control
 on the last wire. No helper qubits are allocated during output compilation.
